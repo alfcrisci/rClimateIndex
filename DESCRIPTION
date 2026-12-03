@@ -1,0 +1,29 @@
+Package: rClimateIndex
+Type: Package
+Title: Retrieve Global Climate Indices for Teleconnection Analysis
+Version: 0.2.0
+Date: 2026-12-03
+Authors@R: c(
+    person("Alfonso", "Crisci", role = c("aut", "cre"), email = "alfonso.crisci@cnr.it")
+  )
+Description: Downloads and parses the main global climate and teleconnection
+    indices published by NOAA (Physical Sciences Laboratory, Climate
+    Prediction Center and National Centers for Environmental Information):
+    NAO, AO, AAO, PNA, EA, WP, EP/NP, SOI, Nino regions, ONI, MEI, PDO, AMO,
+    IOD (DMI), QBO, solar flux and others, monthly and, for AO, NAO, PNA and
+    AAO, daily. Returns tidy data frames and provides seasonal aggregation,
+    monthly anomalies and lagged correlations between a local series and the
+    indices.
+License: GPL-3
+URL: https://github.com/alfcrisci/rClimateIndex
+BugReports: https://github.com/alfcrisci/rClimateIndex/issues
+Depends: R (>= 4.0.0)
+Imports:
+    graphics,
+    stats,
+    tools,
+    utils
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
