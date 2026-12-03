@@ -59,6 +59,7 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
   if (!length(idx)) stop("No index could be downloaded.", call. = FALSE)
 
   if (is.null(climate)) climate <- get_italy_climate(start = start)
+  check_climate_df(climate)
   html <- build_dashboard_html(idx, climate, years = years, start = start, title = title,
                                template = tpl_path)
   con <- file(file, open = "wb")
@@ -142,6 +143,17 @@ build_dashboard_html <- function(idx, climate, years, start, title, template) {
   tpl <- paste(readLines(template, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   html <- fill_template(tpl, "__DASHBOARD_TITLE__", html_escape(title))
   fill_template(html, "__DASHBOARD_DATA__", json)
+}
+
+check_climate_df <- function(climate) {
+  need <- c("date", "area", "area_label", "tmean", "prec")
+  if (!is.data.frame(climate) || !all(need %in% names(climate))) {
+    stop("`climate` must be the data.frame returned by get_italy_climate() ",
+         "(got an object of class '", class(climate)[1], "'). ",
+         "Create it first, e.g. clima <- get_italy_climate(start = 1979), ",
+         "or leave `climate = NULL` to download it.", call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 fill_template <- function(tpl, token, value) {

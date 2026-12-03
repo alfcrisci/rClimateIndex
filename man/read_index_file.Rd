@@ -47,7 +47,7 @@ downloaded.
     last year, one row per year with 12 monthly values, a line with the
     missing value code and some lines of notes.}
   \item{table12}{Header lines followed by one row per year with 12 monthly
-    values (NOAA NCEI PDO, CRU WeMOI). Values equal to \code{missing} are
+    values (e.g. NOAA NCEI PDO). Values equal to \code{missing} are
     set to \code{NA}.}
   \item{cpc_tele}{NOAA CPC table of Northern Hemisphere teleconnection
     indices (\code{tele_index.nh}): year, month and one column per pattern;

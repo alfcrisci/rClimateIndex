@@ -81,3 +81,8 @@ test_that("live: Open-Meteo ERA5 for one point", {
   expect_true(all(x$tmean > -10 & x$tmean < 35))
   expect_true(all(x$prec >= 0 & x$prec < 800))
 })
+
+test_that("a wrong climate argument gives a clear error", {
+  expect_error(rClimateIndex:::check_climate_df(function() 1), "get_italy_climate")
+  expect_error(rClimateIndex:::check_climate_df(data.frame(a = 1)), "get_italy_climate")
+})

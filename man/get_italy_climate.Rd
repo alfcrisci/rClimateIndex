@@ -4,19 +4,35 @@
 \alias{get_italy_climate}
 \title{Monthly temperature and precipitation of Italian macro-areas (ERA5)}
 \usage{
-get_italy_climate(areas = italy_areas(), start = 1979, end = NULL, model = "era5", cache = TRUE, max_age = 30, pause = 2, quiet = FALSE)
+get_italy_climate(
+  areas = italy_areas(),
+  start = 1979,
+  end = NULL,
+  model = "era5",
+  cache = TRUE,
+  max_age = 30,
+  pause = 2,
+  quiet = FALSE
+)
 }
 \arguments{
 \item{areas}{data.frame Points and areas, as from \code{\link{italy_areas}}.}
+
 \item{start}{numeric First year. Default 1979.}
+
 \item{end}{Date Last day requested. Default: 7 days ago (ERA5 is published
-  with a delay of about 5 days). Only complete months are returned.}
+with a delay of about 5 days). Only complete months are returned.}
+
 \item{model}{character Open-Meteo model. Default \code{"era5"} (0.25
-  degrees, from 1940); \code{"era5_land"} (0.1 degrees, from 1950) is an
-  alternative.}
+degrees, from 1940); \code{"era5_land"} (0.1 degrees, from 1950) is an
+alternative.}
+
 \item{cache}{logical Use the local cache. Default \code{TRUE}.}
+
 \item{max_age}{numeric Maximum age of cached files in days. Default 30.}
+
 \item{pause}{numeric Seconds to wait between requests. Default 2.}
+
 \item{quiet}{logical Suppress progress messages. Default \code{FALSE}.}
 }
 \value{

@@ -4,20 +4,35 @@
 \alias{index_dashboard}
 \title{Interactive HTML dashboard of indices and Italian climate}
 \usage{
-index_dashboard(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur", "soi", "nino34", "pdo", "amo", "tna", "wemoi", "moi2_daily", "dmi", "qbo"), years = 10, climate = NULL, start = 1979, file = "rClimateIndex_dashboard.html", title = "Indici di teleconnessione e clima delle macro-aree italiane", open = interactive())
+index_dashboard(
+  ids = c("nao", "ao", "ea", "eawr", "scand", "poleur", "soi", "nino34", "pdo", "amo",
+    "tna", "dmi", "qbo"),
+  years = 10,
+  climate = NULL,
+  start = 1979,
+  file = "rClimateIndex_dashboard.html",
+  title = "Indici di teleconnessione e clima delle macro-aree italiane",
+  open = interactive()
+)
 }
 \arguments{
 \item{ids}{character Index identifiers (see \code{\link{list_indices}}).
-  Daily indices are converted to monthly means.}
+Daily indices are converted to monthly means.}
+
 \item{years}{integer Number of years shown when the page opens. Default 10.}
+
 \item{climate}{data.frame Output of \code{\link{get_italy_climate}}; if
-  \code{NULL} (default) it is downloaded from \code{start}.}
+\code{NULL} (default) it is downloaded from \code{start}.}
+
 \item{start}{numeric First year of the data embedded in the page.
-  Default 1979.}
+Default 1979.}
+
 \item{file}{character Output HTML file.}
+
 \item{title}{character Page title.}
+
 \item{open}{logical Open the page in the browser. Default
-  \code{interactive()}.}
+\code{interactive()}.}
 }
 \value{
 The path of the HTML file, invisibly.

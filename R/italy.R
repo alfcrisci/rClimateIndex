@@ -66,8 +66,8 @@ italy_areas <- function() {
 #'   (mm/month).
 #' @examples
 #' \donttest{
-#' it <- get_italy_climate(start = 1991)
-#' head(it)
+#' clima <- get_italy_climate(start = 1991)
+#' head(clima)
 #' }
 #' @export
 get_italy_climate <- function(areas = italy_areas(), start = 1979, end = NULL,

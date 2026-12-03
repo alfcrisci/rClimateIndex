@@ -79,10 +79,10 @@ Files already on disk can be read with `read_index_file()`.
 
 ```r
 # temperature and precipitation of the 5 ISTAT macro-areas (ERA5, Open-Meteo)
-it <- get_italy_climate(start = 1979)
+clima <- get_italy_climate(start = 1979)
 
 # single HTML file, works offline
-index_dashboard(years = 10, climate = it, file = "dashboard.html")
+index_dashboard(years = 10, climate = clima, file = "dashboard.html")
 ```
 
 The page shows the monthly plots of the indices over the last N years, the
