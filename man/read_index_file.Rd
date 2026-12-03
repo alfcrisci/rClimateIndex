@@ -4,13 +4,19 @@
 \alias{read_index_file}
 \title{Read a climate index file}
 \usage{
-read_index_file(file = NULL, lines = NULL, format = c("psl", "ncei", "cpc_daily"))
+read_index_file(
+  file = NULL,
+  lines = NULL,
+  format = c("psl", "ncei", "cpc_daily")
+)
 }
 \arguments{
 \item{file}{character Path of the file. Ignored if \code{lines} is given.}
+
 \item{lines}{character Lines of the file, as from \code{readLines()}.}
+
 \item{format}{character One of \code{"psl"}, \code{"ncei"},
-  \code{"cpc_daily"}.}
+\code{"cpc_daily"}.}
 }
 \value{
 A data.frame with \code{date}, \code{year}, \code{month},

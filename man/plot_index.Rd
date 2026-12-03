@@ -8,9 +8,12 @@ plot_index(x, running = 12, main = NULL, ...)
 }
 \arguments{
 \item{x}{data.frame From \code{\link{get_index}} (one index).}
+
 \item{running}{integer Width of the centred running mean in time steps;
-  0 for none. Default 12.}
+0 for none. Default 12.}
+
 \item{main}{character Title. Default is the index name.}
+
 \item{...}{Further arguments passed to \code{\link[graphics]{plot}}.}
 }
 \value{

@@ -8,6 +8,7 @@ get_indices(ids, ...)
 }
 \arguments{
 \item{ids}{character Vector of monthly index identifiers.}
+
 \item{...}{Further arguments passed to \code{\link{get_index}}.}
 }
 \value{

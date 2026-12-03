@@ -112,6 +112,7 @@ test_that("unknown indices and daily in get_indices are refused", {
 
 test_that("live download from NOAA works", {
   skip_on_cran()
+  skip_if_not_installed("curl")
   skip_if_offline("psl.noaa.gov")
   old <- options(rClimateIndex.cache = file.path(tempdir(), "rci_cache"))
   on.exit(options(old))

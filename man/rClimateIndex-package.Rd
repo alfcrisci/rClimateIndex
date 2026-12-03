@@ -24,4 +24,21 @@ Typical workflow:
 Please cite the original data providers (NOAA PSL, CPC, NCEI and the
 references given on each index page) when using the indices.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/alfcrisci/rClimateIndex}
+  \item Report bugs at \url{https://github.com/alfcrisci/rClimateIndex/issues}
+}
+
+}
+\author{
+\strong{Maintainer}: Alfonso Crisci \email{alfonso.crisci@cnr.it}
+
+Authors:
+\itemize{
+  \item Alfonso Crisci \email{alfonso.crisci@cnr.it}
+}
+
+}
 \keyword{internal}

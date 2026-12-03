@@ -8,8 +8,10 @@ monthly_from_daily(x, fun = mean, min_days = 20)
 }
 \arguments{
 \item{x}{data.frame Daily index from \code{\link{get_index}}.}
+
 \item{fun}{function Aggregation function accepting \code{na.rm}. Default
-  \code{mean}.}
+\code{mean}.}
+
 \item{min_days}{integer Minimum number of valid days. Default 20.}
 }
 \value{

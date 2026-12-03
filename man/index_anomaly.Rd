@@ -8,10 +8,12 @@ index_anomaly(x, ref = c(1991, 2020), standardize = FALSE)
 }
 \arguments{
 \item{x}{data.frame From \code{\link{get_index}} or \code{\link{get_indices}}.}
+
 \item{ref}{numeric First and last year of the reference period. Default
-  \code{c(1991, 2020)}.}
+\code{c(1991, 2020)}.}
+
 \item{standardize}{logical Divide by the monthly standard deviation.
-  Default \code{FALSE}.}
+Default \code{FALSE}.}
 }
 \value{
 \code{x} with anomalies in place of the values.

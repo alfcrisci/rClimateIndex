@@ -8,14 +8,17 @@ seasonal_index(x, season = "DJF", fun = mean, complete = TRUE)
 }
 \arguments{
 \item{x}{data.frame From \code{\link{get_index}} or \code{\link{get_indices}}.}
+
 \item{season}{Either a season code made of month initials
-  (\code{"DJF"}, \code{"MAM"}, \code{"JJA"}, \code{"SON"}, \code{"NDJFM"},
-  \code{"JFM"}, ...) or a vector of month numbers in order, e.g.
-  \code{c(12, 1, 2)}.}
+(\code{"DJF"}, \code{"MAM"}, \code{"JJA"}, \code{"SON"}, \code{"NDJFM"},
+\code{"JFM"}, ...) or a vector of month numbers in order, e.g.
+\code{c(12, 1, 2)}.}
+
 \item{fun}{function Aggregation function accepting \code{na.rm}. Default
-  \code{mean}.}
+\code{mean}.}
+
 \item{complete}{logical If \code{TRUE} (default) a season with missing
-  months gives \code{NA}.}
+months gives \code{NA}.}
 }
 \value{
 A data.frame with \code{year} and one column per index.

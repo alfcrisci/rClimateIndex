@@ -4,13 +4,24 @@
 \alias{get_index}
 \title{Download a climate index}
 \usage{
-get_index(id, start = NULL, end = NULL, cache = TRUE, max_age = 7, quiet = TRUE)
+get_index(
+  id,
+  start = NULL,
+  end = NULL,
+  cache = TRUE,
+  max_age = 7,
+  quiet = TRUE
+)
 }
 \arguments{
 \item{id}{character Index identifier, see \code{\link{list_indices}}.}
-\item{start,end}{numeric Optional first and last year to keep.}
+
+\item{start, end}{numeric Optional first and last year to keep.}
+
 \item{cache}{logical Use the local cache. Default \code{TRUE}.}
+
 \item{max_age}{numeric Maximum age of a cached file in days. Default 7.}
+
 \item{quiet}{logical Suppress download messages. Default \code{TRUE}.}
 }
 \value{

@@ -4,21 +4,33 @@
 \alias{teleconnection_cor}
 \title{Lagged correlations between a local series and climate indices}
 \usage{
-teleconnection_cor(y, indices, lags = 0:6, months = NULL, method = c("pearson", "spearman", "kendall"), anomalies = TRUE)
+teleconnection_cor(
+  y,
+  indices,
+  lags = 0:6,
+  months = NULL,
+  method = c("pearson", "spearman", "kendall"),
+  anomalies = TRUE
+)
 }
 \arguments{
 \item{y}{data.frame Local monthly series with \code{date} (or \code{year}
-  and \code{month}) and \code{value}.}
+and \code{month}) and \code{value}.}
+
 \item{indices}{data.frame From \code{\link{get_index}} or
-  \code{\link{get_indices}}.}
+\code{\link{get_indices}}.}
+
 \item{lags}{integer Lags in months (index leading). Default \code{0:6}.}
+
 \item{months}{integer Optional months of \code{y} to keep (e.g. only
-  winter months).}
+winter months).}
+
 \item{method}{character Correlation method passed to
-  \code{\link[stats]{cor.test}}. Default \code{"pearson"}.}
+\code{\link[stats]{cor.test}}. Default \code{"pearson"}.}
+
 \item{anomalies}{logical Remove the monthly climatology from both series
-  before correlating, to avoid spurious correlation from the seasonal
-  cycle. Default \code{TRUE}.}
+before correlating, to avoid spurious correlation from the seasonal
+cycle. Default \code{TRUE}.}
 }
 \value{
 A data.frame with \code{index}, \code{lag}, \code{r}, \code{p_value}

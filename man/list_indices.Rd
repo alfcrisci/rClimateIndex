@@ -8,10 +8,11 @@ list_indices(frequency = NULL, group = NULL)
 }
 \arguments{
 \item{frequency}{character Optional filter: \code{"monthly"} or
-  \code{"daily"}.}
+\code{"daily"}.}
+
 \item{group}{character Optional filter on the index group, one of
-  \code{"atmosphere"}, \code{"enso"}, \code{"pacific"}, \code{"atlantic"},
-  \code{"indian"}, \code{"global"}.}
+\code{"atmosphere"}, \code{"enso"}, \code{"pacific"}, \code{"atlantic"},
+\code{"indian"}, \code{"global"}.}
 }
 \value{
 A data.frame with columns \code{id}, \code{name}, \code{group},
