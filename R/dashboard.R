@@ -33,7 +33,7 @@
 #' @export
 index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur",
                                     "soi", "nino34", "pdo", "amo", "tna",
-                                    "wemoi", "moi2_daily", "dmi", "qbo"),
+                                    "dmi", "qbo"),
                             years = 10, climate = NULL, start = 1979,
                             file = "rClimateIndex_dashboard.html",
                             title = "Indici di teleconnessione e clima delle macro-aree italiane",

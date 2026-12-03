@@ -52,11 +52,12 @@ test_that("BoM MJO RMM file", {
 
 test_that("catalogue includes the new indices with valid fields", {
   cat_df <- list_indices()
-  expect_true(all(c("ea", "eawr", "scand", "poleur", "tnh", "wemoi", "ncp",
-                    "moi1_daily", "moi2_daily", "saoi_daily", "mjo_daily") %in% cat_df$id))
+  expect_true(all(c("ea", "eawr", "scand", "poleur", "tnh", "ncp",
+                    "moi1_daily", "saoi_daily", "mjo_daily") %in% cat_df$id))
   tele <- cat_df[cat_df$format == "cpc_tele", ]
   expect_true(all(!is.na(tele$field)))
-  expect_equal(nrow(list_indices(group = "mediterranean")), 5)
+  expect_equal(nrow(list_indices(group = "mediterranean")), 3)
+  expect_false(any(c("wemoi", "moi2_daily") %in% cat_df$id))
 })
 
 live_check <- function(id, host) {
@@ -77,7 +78,7 @@ test_that("live: CPC teleconnection table", {
 })
 
 test_that("live: CRU Mediterranean indices", {
-  for (id in c("wemoi", "ncp", "moi1_daily", "moi2_daily", "saoi_daily")) {
+  for (id in c("ncp", "moi1_daily", "saoi_daily")) {
     live_check(id, "crudata.uea.ac.uk")
   }
 })
@@ -87,7 +88,7 @@ test_that("live: BoM MJO", {
   expect_true(all(x$phase %in% c(1:8, NA)))
 })
 
-test_that("decimal commas are converted (CRU WeMOI)", {
+test_that("decimal commas are converted", {
   w <- c("WeMOi monthly data", "-999 missing value",
          "\tJan\tFeb\tMar\tApr\tMay\tJun\tJul\tAug\tSep\tOct\tNov\tDec",
          "1821\t-1,23\t-1,61\t0,38\t-0,23\t-0,77\t0,07\t-1,40\t-1,51\t-0,55\t-1,06\t-1,35\t0,38",

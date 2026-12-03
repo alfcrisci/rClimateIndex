@@ -12,7 +12,7 @@ Description: Downloads and parses the main global climate and teleconnection
     by the Climatic Research Unit and by the Australian Bureau of
     Meteorology: NAO, AO, AAO, PNA, EA, EA/WR, Scandinavia, Polar/Eurasia,
     WP, EP/NP, SOI, Nino regions, ONI, MEI, PDO, AMO, IOD (DMI), QBO, the
-    Mediterranean indices MOI, WeMOI, SaOI and NCP, the Madden-Julian
+    Mediterranean indices MOI, SaOI and NCP, the Madden-Julian
     Oscillation (RMM) and others, monthly and daily. Returns tidy data frames and provides seasonal aggregation,
     monthly anomalies and lagged correlations between a local series and the
     indices. Monthly temperature and precipitation of the Italian

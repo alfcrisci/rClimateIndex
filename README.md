@@ -27,7 +27,7 @@ list_indices()
 | ENSO       | `soi`, `nino12`, `nino3`, `nino34`, `nino4`, `oni`, `mei`, `best`, `tni` |
 | Pacific    | `pdo`, `tpi` |
 | Atlantic   | `amo`, `amo_smooth`, `amo_long`, `amm`, `tna`, `tsa`, `whwp` |
-| Mediterranean | `wemoi`, `ncp` (1948-2005); daily `moi1_daily`, `moi2_daily`, `saoi_daily` |
+| Mediterranean | `ncp` (1948-2005); daily `moi1_daily`, `saoi_daily` |
 | Indian     | `dmi` (Indian Ocean Dipole) |
 | tropical   | `mjo_daily` (Madden-Julian Oscillation RMM; `value` = amplitude, plus `rmm1`, `rmm2`, `phase`) |
 | global     | `solar`, `gmsst` |
@@ -40,7 +40,7 @@ Meteorology (MJO).
 
 The CRU publishes the MOI daily only, because a monthly MOI can be computed
 in different ways: use `monthly_from_daily()`. The CRU Mediterranean files
-are not updated regularly (MOI to 2022, SaOI to 2023, WeMOI file of 2020,
+are not updated regularly (MOI to 2022, SaOI to 2023,
 NCP to 2005).
 
 ## Usage
@@ -60,7 +60,7 @@ seasonal_index(tele, "DJF")
 index_anomaly(tele, ref = c(1991, 2020), standardize = TRUE)
 
 # Mediterranean Oscillation, daily -> monthly
-moi <- monthly_from_daily(get_index("moi2_daily"))
+moi <- monthly_from_daily(get_index("moi1_daily"))
 
 # daily NAO and its monthly means
 nao_d <- get_index("nao_daily")

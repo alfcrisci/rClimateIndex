@@ -8,6 +8,7 @@
 * `get_italy_climate()`: monthly mean temperature and total precipitation of
   the ISTAT macro-areas from ERA5 via the Open-Meteo archive API, with cache.
 * `italy_areas()`: points used for each macro-area.
+* Removed the indices `wemoi` and `moi2_daily`.
 
 # rClimateIndex 0.3.0
 
