@@ -1,0 +1,13 @@
+header line 1
+header line 2
+header line 3
+header line 4
+header line 5
+header line 6
+header line 7
+header line 8
+header line 9
+header line 10
+header line 11
+1821	-0.50	0.10	0.20	0.30	0.40	0.50	0.60	0.70	0.80	0.90	1.00	1.10
+1822	1.20	-999	-999	-999	-999	-999	-999	-999	-999	-999	-999	-999

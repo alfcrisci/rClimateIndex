@@ -1,0 +1,5 @@
+ Northern Hemisphere teleconnection indices (test fixture)
+ yyyy mm   NAO    EA    WP  EP/NP   PNA EA/WR   SCA   TNH   POL    PT  Expl.Var.
+ 1950  1  0.92 -0.32 -1.03 -99.90 -2.29 -1.36  0.80  0.97 -1.43 -99.90  77.8
+ 1950  2  0.40 -0.99 -1.03  0.34 -0.39 -0.62  1.38 -99.90 -2.10 -99.90  77.4
+ 1950  3 -0.36 -0.10  0.21  0.55  0.10  0.05 -0.40  0.50  0.30 -99.90  76.1

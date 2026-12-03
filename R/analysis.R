@@ -1,5 +1,5 @@
 value_columns <- function(x) {
-  setdiff(names(x)[vapply(x, is.numeric, logical(1))], c("year", "month", "day", "n", "t", "season_year"))
+  setdiff(names(x)[vapply(x, is.numeric, logical(1))], c("year", "month", "day", "n", "t", "season_year", "phase"))
 }
 
 check_index_df <- function(x) {

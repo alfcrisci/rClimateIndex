@@ -34,7 +34,9 @@ get_index <- function(id, start = NULL, end = NULL, cache = TRUE,
   }
 
   path <- fetch_file(row$url, cache = cache, max_age = max_age, quiet = quiet)
-  out <- read_index_file(path, format = row$format)
+  out <- read_index_file(path, format = row$format,
+                         field = if (is.na(row$field)) NULL else row$field,
+                         missing = if (is.na(row$missing)) NULL else row$missing)
 
   if (!is.null(start)) out <- out[out$year >= start, , drop = FALSE]
   if (!is.null(end)) out <- out[out$year <= end, , drop = FALSE]
@@ -102,6 +104,13 @@ cache_dir <- function() {
   getOption("rClimateIndex.cache", tools::R_user_dir("rClimateIndex", "cache"))
 }
 
+# Some servers (e.g. the Bureau of Meteorology) refuse requests without a
+# browser-like User-Agent.
+user_agent <- function() {
+  paste0("Mozilla/5.0 (compatible; rClimateIndex/",
+         utils::packageVersion("rClimateIndex"), "; R)")
+}
+
 fetch_file <- function(url, cache = TRUE, max_age = 7, quiet = TRUE) {
   if (cache) {
     dir <- cache_dir()
@@ -115,7 +124,8 @@ fetch_file <- function(url, cache = TRUE, max_age = 7, quiet = TRUE) {
   }
   tmp <- tempfile()
   ok <- tryCatch({
-    utils::download.file(url, tmp, mode = "wb", quiet = quiet)
+    utils::download.file(url, tmp, mode = "wb", quiet = quiet,
+                         headers = c("User-Agent" = user_agent()))
     TRUE
   }, error = function(e) FALSE, warning = function(w) FALSE)
   if (!ok || !file.exists(tmp) || file.info(tmp)$size == 0) {

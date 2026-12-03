@@ -1,3 +1,17 @@
+# rClimateIndex 0.3.0
+
+* New indices: East Atlantic (`ea`), Scandinavia (`scand`), Polar/Eurasia
+  (`poleur`) and TNH (`tnh`) from the CPC teleconnection table; Mediterranean
+  indices from CRU: WeMOI (`wemoi`), North Sea-Caspian (`ncp`), daily MOI
+  (`moi1_daily`, `moi2_daily`) and SaOI (`saoi_daily`); Madden-Julian
+  Oscillation RMM, daily (`mjo_daily`), from the Bureau of Meteorology.
+* Breaking: the PSL index previously called `ea` is the East Atlantic /
+  Western Russia pattern and is now `eawr`; `ea` is the true East Atlantic.
+* New parsers in `read_index_file()`: `table12`, `cpc_tele`, `ym`, `ymd`,
+  `bom_rmm`; `ncei` kept as an alias of `table12`.
+* `list_indices()` gains the `field` and `missing` columns.
+* Downloads send a User-Agent (some servers refuse anonymous requests).
+
 # rClimateIndex 0.2.0
 
 * Full rebuild as an installable R package.

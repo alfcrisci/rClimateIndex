@@ -11,7 +11,7 @@ monthly_df <- function(n = 120, start = "2000-01-01", value = seq_len(n)) {
 test_that("catalogue is consistent", {
   cat_df <- list_indices()
   expect_false(anyDuplicated(cat_df$id) > 0)
-  expect_true(all(cat_df$format %in% c("psl", "ncei", "cpc_daily")))
+  expect_true(all(cat_df$format %in% c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm")))
   expect_true(all(grepl("^https://", cat_df$url)))
   expect_true(all(c("nao", "ao", "soi", "nino34", "oni", "pdo", "amo", "dmi",
                     "nao_daily") %in% cat_df$id))

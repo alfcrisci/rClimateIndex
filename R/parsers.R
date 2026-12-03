@@ -1,7 +1,7 @@
 #' Read a climate index file
 #'
-#' Parsers for the three text formats used by NOAA. They work on a local file
-#' or on a character vector of lines and are used internally by
+#' Parsers for the text formats used by the data providers. They work on a
+#' local file or on a character vector of lines and are used internally by
 #' \code{\link{get_index}}; they are exported to read files already
 #' downloaded.
 #'
@@ -9,18 +9,35 @@
 #'   \item{psl}{NOAA PSL "correlation" format: a first line with the first and
 #'     last year, one row per year with 12 monthly values, a line with the
 #'     missing value code and some lines of notes.}
-#'   \item{ncei}{NOAA NCEI tables (e.g. ERSST PDO): header lines followed by
-#'     one row per year with 12 monthly values; 99.99 means missing.}
+#'   \item{table12}{Header lines followed by one row per year with 12 monthly
+#'     values (NOAA NCEI PDO, CRU WeMOI). Values equal to \code{missing} are
+#'     set to \code{NA}.}
+#'   \item{cpc_tele}{NOAA CPC table of Northern Hemisphere teleconnection
+#'     indices (\code{tele_index.nh}): year, month and one column per pattern;
+#'     \code{field} selects the pattern (e.g. \code{"EA"}, \code{"SCA"}).}
+#'   \item{ym}{One row per month: year, month, value (CRU NCP).}
+#'   \item{ymd}{One row per day: year, month, day, value, separated by spaces
+#'     or tabs, or in fixed width (CRU MOI, SaOI).}
 #'   \item{cpc_daily}{NOAA CPC daily CSV: year, month, day, value.}
+#'   \item{bom_rmm}{Australian Bureau of Meteorology MJO RMM file: year,
+#'     month, day, RMM1, RMM2, phase, amplitude.}
 #' }
 #'
 #' @param file character Path of the file. Ignored if \code{lines} is given.
 #' @param lines character Lines of the file, as from \code{readLines()}.
-#' @param format character One of \code{"psl"}, \code{"ncei"},
-#'   \code{"cpc_daily"}.
+#' @param format character One of \code{"psl"}, \code{"table12"},
+#'   \code{"cpc_tele"}, \code{"ym"}, \code{"ymd"}, \code{"cpc_daily"},
+#'   \code{"bom_rmm"}. \code{"ncei"} is accepted as an alias of
+#'   \code{"table12"}.
+#' @param field character Column to extract for \code{"cpc_tele"}.
+#' @param missing numeric Missing value code for \code{"table12"},
+#'   \code{"ym"} and \code{"ymd"}. Default 99.99 for \code{"table12"} and
+#'   -99.99 for the others.
 #' @return A data.frame with \code{date}, \code{year}, \code{month},
-#'   (\code{day} for daily data) and \code{value}. Notes found in PSL files
-#'   are stored in the \code{"notes"} attribute.
+#'   (\code{day} for daily data) and \code{value}. For \code{"bom_rmm"},
+#'   \code{value} is the MJO amplitude and the columns \code{rmm1},
+#'   \code{rmm2} and \code{phase} are added. Notes found in PSL files are
+#'   stored in the \code{"notes"} attribute.
 #' @examples
 #' txt <- c(" 2000 2001",
 #'          " 2000  0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2",
@@ -31,16 +48,24 @@
 #' read_index_file(lines = txt, format = "psl")
 #' @export
 read_index_file <- function(file = NULL, lines = NULL,
-                            format = c("psl", "ncei", "cpc_daily")) {
+                            format = c("psl", "table12", "cpc_tele", "ym", "ymd",
+                                       "cpc_daily", "bom_rmm", "ncei"),
+                            field = NULL, missing = NULL) {
   format <- match.arg(format)
+  if (format == "ncei") format <- "table12"
   if (is.null(lines)) {
     if (is.null(file) || !file.exists(file)) stop("File not found: ", file, call. = FALSE)
     lines <- readLines(file, warn = FALSE)
   }
+  lines <- sub("\r$", "", lines)
   switch(format,
          psl = parse_psl(lines),
-         ncei = parse_ncei(lines),
-         cpc_daily = parse_cpc_daily(lines))
+         table12 = parse_table12(lines, if (is.null(missing)) 99.99 else missing),
+         cpc_tele = parse_cpc_tele(lines, field),
+         ym = parse_ym(lines, if (is.null(missing)) -99.99 else missing),
+         ymd = parse_ymd(lines, if (is.null(missing)) -99.99 else missing),
+         cpc_daily = parse_cpc_daily(lines),
+         bom_rmm = parse_bom_rmm(lines))
 }
 
 num_tokens <- function(lines) {
@@ -48,9 +73,17 @@ num_tokens <- function(lines) {
          function(t) suppressWarnings(as.numeric(t)))
 }
 
+is_year <- function(v, y0 = 1700, y1 = 2200) {
+  !is.na(v) && v == round(v) && v >= y0 && v <= y1
+}
+
 is_year_row <- function(v, y0 = 1700, y1 = 2200) {
-  length(v) >= 13 && !anyNA(v[1:13]) && v[1] == round(v[1]) &&
-    v[1] >= y0 && v[1] <= y1
+  length(v) >= 13 && !anyNA(v[1:13]) && is_year(v[1], y0, y1)
+}
+
+set_missing <- function(x, code) {
+  if (!is.null(code) && !is.na(code)) x[!is.na(x) & abs(x - code) < 1e-6] <- NA
+  x
 }
 
 wide_to_long <- function(rows) {
@@ -87,20 +120,95 @@ parse_psl <- function(lines) {
   }
 
   out <- wide_to_long(rows)
-  if (!is.na(miss)) out$value[abs(out$value - miss) < 1e-6] <- NA
+  out$value <- set_missing(out$value, miss)
   out <- trim_missing_tail(out)
   attr(out, "missing_code") <- miss
   attr(out, "notes") <- rest_txt
   out
 }
 
-parse_ncei <- function(lines) {
+parse_table12 <- function(lines, missing = 99.99) {
   num <- num_tokens(lines)
   is_row <- vapply(num, is_year_row, logical(1))
-  if (!any(is_row)) stop("No data rows found in the NCEI file.", call. = FALSE)
+  if (!any(is_row)) stop("No rows with a year and 12 monthly values found.", call. = FALSE)
   rows <- do.call(rbind, lapply(num[is_row], `[`, 1:13))
   out <- wide_to_long(rows)
-  out$value[abs(out$value) >= 99.98] <- NA
+  out$value <- set_missing(out$value, missing)
+  trim_missing_tail(out)
+}
+
+parse_cpc_tele <- function(lines, field) {
+  if (is.null(field)) stop("`field` is required for the cpc_tele format.", call. = FALSE)
+  tok <- strsplit(trimws(lines), "[[:space:]]+")
+  up <- lapply(tok, toupper)
+  hdr_i <- which(vapply(up, function(t) all(c("NAO", "PNA") %in% t), logical(1)))
+  if (length(hdr_i) == 0) stop("Header with pattern names not found in the CPC table.", call. = FALSE)
+  hdr <- up[[hdr_i[1]]]
+  col <- match(toupper(field), hdr)
+  if (is.na(col)) {
+    stop("Pattern '", field, "' not found; available: ", paste(hdr, collapse = " "),
+         call. = FALSE)
+  }
+  # data rows have year and month in front of the pattern values, so they hold
+  # as many tokens as the header (if it has yyyy mm) or two more
+  num <- num_tokens(lines[-seq_len(hdr_i[1])])
+  shift <- if (any(grepl("^(Y|YR|YEAR|YYYY)$", hdr[1]))) 0 else 2
+  rows <- Filter(function(v) length(v) >= col + shift &&
+                   is_year(v[1]) && !is.na(v[2]) && v[2] %in% 1:12, num)
+  if (length(rows) == 0) stop("No data rows found in the CPC table.", call. = FALSE)
+  out <- data.frame(year = vapply(rows, `[`, numeric(1), 1),
+                    month = vapply(rows, `[`, numeric(1), 2),
+                    value = vapply(rows, `[`, numeric(1), col + shift))
+  out$value[!is.na(out$value) & out$value <= -99] <- NA
+  out$date <- as.Date(sprintf("%04d-%02d-01", out$year, out$month))
+  out <- out[order(out$date), c("date", "year", "month", "value")]
+  rownames(out) <- NULL
+  trim_missing_tail(out)
+}
+
+parse_ym <- function(lines, missing = -99.99) {
+  num <- num_tokens(lines)
+  rows <- Filter(function(v) length(v) >= 3 && !anyNA(v[1:3]) && is_year(v[1]) &&
+                   v[2] %in% 1:12, num)
+  if (length(rows) == 0) stop("No year-month-value rows found.", call. = FALSE)
+  out <- data.frame(year = vapply(rows, `[`, numeric(1), 1),
+                    month = vapply(rows, `[`, numeric(1), 2),
+                    value = vapply(rows, `[`, numeric(1), 3))
+  out$value <- set_missing(out$value, missing)
+  out$date <- as.Date(sprintf("%04d-%02d-01", out$year, out$month))
+  out <- out[order(out$date), c("date", "year", "month", "value")]
+  rownames(out) <- NULL
+  trim_missing_tail(out)
+}
+
+# Fixed-width fallback for Fortran (f5.0, 2f3.0, f7.3) lines, e.g. "1948.12.31.-0.123".
+fwf_ymd <- function(line) {
+  if (nchar(line) < 12) return(rep(NA_real_, 4))
+  w <- c(5, 3, 3, nchar(line) - 11)
+  st <- cumsum(c(1, w[-4]))
+  suppressWarnings(as.numeric(trimws(substring(line, st, st + w - 1))))
+}
+
+parse_ymd <- function(lines, missing = -99.99) {
+  lines <- lines[nzchar(trimws(lines))]
+  num <- num_tokens(lines)
+  ok_row <- function(v) length(v) >= 4 && !anyNA(v[1:4]) && is_year(v[1]) &&
+    v[2] %in% 1:12 && v[3] %in% 1:31
+  rows <- vector("list", length(lines))
+  for (i in seq_along(lines)) {
+    v <- num[[i]]
+    if (!ok_row(v)) v <- fwf_ymd(lines[i])
+    rows[[i]] <- if (ok_row(v)) v[1:4] else NULL
+  }
+  rows <- Filter(Negate(is.null), rows)
+  if (length(rows) == 0) stop("No year-month-day-value rows found.", call. = FALSE)
+  m <- do.call(rbind, rows)
+  out <- data.frame(year = m[, 1], month = m[, 2], day = m[, 3],
+                    value = set_missing(m[, 4], missing))
+  out$date <- as.Date(sprintf("%04d-%02d-%02d", out$year, out$month, out$day))
+  out <- out[!is.na(out$date), c("date", "year", "month", "day", "value")]
+  out <- out[order(out$date), ]
+  rownames(out) <- NULL
   trim_missing_tail(out)
 }
 
@@ -121,7 +229,27 @@ parse_cpc_daily <- function(lines) {
   trim_missing_tail(out)
 }
 
-# Drop trailing months that are still missing (current year not yet observed).
+parse_bom_rmm <- function(lines) {
+  num <- num_tokens(lines)
+  rows <- Filter(function(v) length(v) >= 7 && !anyNA(v[1:7]) && is_year(v[1]) &&
+                   v[2] %in% 1:12 && v[3] %in% 1:31, num)
+  if (length(rows) == 0) stop("No RMM data rows found.", call. = FALSE)
+  m <- do.call(rbind, lapply(rows, `[`, 1:7))
+  bad <- function(x) is.na(x) | abs(x) >= 999
+  rmm1 <- ifelse(bad(m[, 4]), NA, m[, 4])
+  rmm2 <- ifelse(bad(m[, 5]), NA, m[, 5])
+  phase <- ifelse(m[, 6] %in% 1:8, m[, 6], NA)
+  amp <- ifelse(bad(m[, 7]), NA, m[, 7])
+  out <- data.frame(year = m[, 1], month = m[, 2], day = m[, 3], value = amp,
+                    rmm1 = rmm1, rmm2 = rmm2, phase = as.integer(phase))
+  out$date <- as.Date(sprintf("%04d-%02d-%02d", out$year, out$month, out$day))
+  out <- out[!is.na(out$date),
+             c("date", "year", "month", "day", "value", "rmm1", "rmm2", "phase")]
+  rownames(out) <- NULL
+  trim_missing_tail(out)
+}
+
+# Drop trailing time steps that are still missing (not yet observed).
 trim_missing_tail <- function(df) {
   ok <- which(!is.na(df$value))
   if (length(ok) == 0) return(df)

@@ -1,0 +1,6 @@
+RMM values up to "real time". Test fixture.
+year, month, day, RMM1, RMM2, phase, amplitude.  Missing Value= 1.E36 or 999
+  1974  6  1  1.63447  1.20304  5  2.03091  Final_value:  OLR & NCEP winds
+  1974  6  2  1.60289  1.01512  5  1.89726  Final_value:  OLR & NCEP winds
+  1978  3 17 1.E36 1.E36 999 1.E36 Missing_value
+  1978  3 18 -0.50000 0.20000 8 0.53852 Final_value

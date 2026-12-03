@@ -10,12 +10,16 @@ cpc_daily <- function(file) paste0("https://ftp.cpc.ncep.noaa.gov/cwlinks/", fil
 #'   \code{"daily"}.
 #' @param group character Optional filter on the index group, one of
 #'   \code{"atmosphere"}, \code{"enso"}, \code{"pacific"}, \code{"atlantic"},
-#'   \code{"indian"}, \code{"global"}.
+#'   \code{"mediterranean"}, \code{"indian"}, \code{"tropical"},
+#'   \code{"global"}.
 #' @return A data.frame with columns \code{id}, \code{name}, \code{group},
-#'   \code{frequency}, \code{source}, \code{format} and \code{url}.
+#'   \code{frequency}, \code{source}, \code{format}, \code{url},
+#'   \code{field} (column used in multi-index tables) and \code{missing}
+#'   (missing value code, when fixed).
 #' @examples
 #' list_indices()
 #' list_indices(group = "enso")
+#' list_indices(group = "mediterranean")
 #' list_indices(frequency = "daily")
 #' @export
 list_indices <- function(frequency = NULL, group = NULL) {
@@ -26,46 +30,62 @@ list_indices <- function(frequency = NULL, group = NULL) {
   cat_df
 }
 
+ix <- function(id, name, group, frequency, source, format, url,
+               field = NA_character_, missing = NA_real_) {
+  data.frame(id = id, name = name, group = group, frequency = frequency,
+             source = source, format = format, url = url, field = field,
+             missing = missing, stringsAsFactors = FALSE)
+}
+
+cpc_tele <- "https://ftp.cpc.ncep.noaa.gov/wd52dg/data/indices/tele_index.nh"
+cru <- function(file) paste0("https://crudata.uea.ac.uk/cru/data/moi/", file)
+
 index_catalog <- function() {
-  rows <- list(
-    # id, name, group, frequency, source, format, url
-    c("nao", "North Atlantic Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("nao.data")),
-    c("nao_jones", "North Atlantic Oscillation (Jones, Gibraltar-Iceland)", "atmosphere", "monthly", "CRU", "psl", psl("jonesnao.data")),
-    c("ao", "Arctic Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("ao.data")),
-    c("aao", "Antarctic Oscillation (Southern Annular Mode)", "atmosphere", "monthly", "NOAA CPC", "psl", psl("aao.data")),
-    c("pna", "Pacific North American pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("pna.data")),
-    c("ea", "East Atlantic / Western Russia pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("ea.data")),
-    c("wp", "West Pacific pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("wp.data")),
-    c("epo", "East Pacific / North Pacific Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("epo.data")),
-    c("np", "North Pacific pattern (SLP 30N-65N, 160E-140W)", "atmosphere", "monthly", "NCAR", "psl", psl("np.data")),
-    c("qbo", "Quasi-Biennial Oscillation (30 hPa zonal wind)", "atmosphere", "monthly", "NOAA PSL", "psl", psl("qbo.data")),
-    c("soi", "Southern Oscillation Index", "enso", "monthly", "NOAA CPC", "psl", psl("soi.data")),
-    c("nino12", "Nino 1+2 SST anomaly (0-10S, 90W-80W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina1.anom.data")),
-    c("nino3", "Nino 3 SST anomaly (5N-5S, 150W-90W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina3.anom.data")),
-    c("nino34", "Nino 3.4 SST anomaly (5N-5S, 170W-120W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina34.anom.data")),
-    c("nino4", "Nino 4 SST anomaly (5N-5S, 160E-150W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina4.anom.data")),
-    c("oni", "Oceanic Nino Index (3-month running mean of Nino 3.4)", "enso", "monthly", "NOAA CPC", "psl", psl("oni.data")),
-    c("mei", "Multivariate ENSO Index v2 (bimonthly)", "enso", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/enso/mei/data/meiv2.data"),
-    c("best", "Bivariate ENSO Timeseries", "enso", "monthly", "NOAA PSL", "psl", psl("censo.data")),
-    c("tni", "Trans-Nino Index", "enso", "monthly", "NOAA PSL", "psl", psl("tni.data")),
-    c("pdo", "Pacific Decadal Oscillation (ERSST v5)", "pacific", "monthly", "NOAA NCEI", "ncei", "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.pdo.dat"),
-    c("tpi", "Tripole Index for the Interdecadal Pacific Oscillation", "pacific", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/data/timeseries/IPOTPI/ipotpi.hadisst2.data"),
-    c("amo", "Atlantic Multidecadal Oscillation, unsmoothed", "atlantic", "monthly", "NOAA PSL", "psl", psl("amon.us.data")),
-    c("amo_smooth", "Atlantic Multidecadal Oscillation, smoothed", "atlantic", "monthly", "NOAA PSL", "psl", psl("amon.sm.data")),
-    c("amo_long", "Atlantic Multidecadal Oscillation, unsmoothed, long version", "atlantic", "monthly", "NOAA PSL", "psl", psl("amon.us.long.data")),
-    c("amm", "Atlantic Meridional Mode", "atlantic", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/data/timeseries/monthly/AMM/ammsst.data"),
-    c("tna", "Tropical Northern Atlantic SST index", "atlantic", "monthly", "NOAA PSL", "psl", psl("tna.data")),
-    c("tsa", "Tropical Southern Atlantic SST index", "atlantic", "monthly", "NOAA PSL", "psl", psl("tsa.data")),
-    c("whwp", "Western Hemisphere Warm Pool", "atlantic", "monthly", "NOAA PSL", "psl", psl("whwp.data")),
-    c("dmi", "Indian Ocean Dipole Mode Index (HadISST)", "indian", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data"),
-    c("solar", "Solar flux 10.7 cm", "global", "monthly", "NRC Canada", "psl", psl("solar.data")),
-    c("gmsst", "Global mean land/ocean temperature anomaly", "global", "monthly", "NASA GISS", "psl", psl("gmsst.data")),
-    c("ao_daily", "Arctic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.ao.cdas.z1000.19500101_current.csv")),
-    c("nao_daily", "North Atlantic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.nao.cdas.z500.19500101_current.csv")),
-    c("pna_daily", "Pacific North American pattern, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.pna.cdas.z500.19500101_current.csv")),
-    c("aao_daily", "Antarctic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.aao.cdas.z700.19790101_current.csv"))
+  rbind(
+    ix("nao", "North Atlantic Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("nao.data")),
+    ix("nao_jones", "North Atlantic Oscillation (Jones, Gibraltar-Iceland)", "atmosphere", "monthly", "CRU", "psl", psl("jonesnao.data")),
+    ix("ao", "Arctic Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("ao.data")),
+    ix("aao", "Antarctic Oscillation (Southern Annular Mode)", "atmosphere", "monthly", "NOAA CPC", "psl", psl("aao.data")),
+    ix("pna", "Pacific North American pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("pna.data")),
+    ix("ea", "East Atlantic pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "EA"),
+    ix("eawr", "East Atlantic / Western Russia pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("ea.data")),
+    ix("scand", "Scandinavia pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "SCA"),
+    ix("poleur", "Polar / Eurasia pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "POL"),
+    ix("tnh", "Tropical / Northern Hemisphere pattern (defined only in some months)", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "TNH"),
+    ix("wp", "West Pacific pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("wp.data")),
+    ix("epo", "East Pacific / North Pacific Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("epo.data")),
+    ix("np", "North Pacific pattern (SLP 30N-65N, 160E-140W)", "atmosphere", "monthly", "NCAR", "psl", psl("np.data")),
+    ix("qbo", "Quasi-Biennial Oscillation (30 hPa zonal wind)", "atmosphere", "monthly", "NOAA PSL", "psl", psl("qbo.data")),
+    ix("soi", "Southern Oscillation Index", "enso", "monthly", "NOAA CPC", "psl", psl("soi.data")),
+    ix("nino12", "Nino 1+2 SST anomaly (0-10S, 90W-80W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina1.anom.data")),
+    ix("nino3", "Nino 3 SST anomaly (5N-5S, 150W-90W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina3.anom.data")),
+    ix("nino34", "Nino 3.4 SST anomaly (5N-5S, 170W-120W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina34.anom.data")),
+    ix("nino4", "Nino 4 SST anomaly (5N-5S, 160E-150W)", "enso", "monthly", "NOAA CPC", "psl", psl("nina4.anom.data")),
+    ix("oni", "Oceanic Nino Index (3-month running mean of Nino 3.4)", "enso", "monthly", "NOAA CPC", "psl", psl("oni.data")),
+    ix("mei", "Multivariate ENSO Index v2 (bimonthly)", "enso", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/enso/mei/data/meiv2.data"),
+    ix("best", "Bivariate ENSO Timeseries", "enso", "monthly", "NOAA PSL", "psl", psl("censo.data")),
+    ix("tni", "Trans-Nino Index", "enso", "monthly", "NOAA PSL", "psl", psl("tni.data")),
+    ix("pdo", "Pacific Decadal Oscillation (ERSST v5)", "pacific", "monthly", "NOAA NCEI", "table12", "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.pdo.dat", missing = 99.99),
+    ix("tpi", "Tripole Index for the Interdecadal Pacific Oscillation", "pacific", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/data/timeseries/IPOTPI/ipotpi.hadisst2.data"),
+    ix("amo", "Atlantic Multidecadal Oscillation, unsmoothed", "atlantic", "monthly", "NOAA PSL", "psl", psl("amon.us.data")),
+    ix("amo_smooth", "Atlantic Multidecadal Oscillation, smoothed", "atlantic", "monthly", "NOAA PSL", "psl", psl("amon.sm.data")),
+    ix("amo_long", "Atlantic Multidecadal Oscillation, unsmoothed, long version", "atlantic", "monthly", "NOAA PSL", "psl", psl("amon.us.long.data")),
+    ix("amm", "Atlantic Meridional Mode", "atlantic", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/data/timeseries/monthly/AMM/ammsst.data"),
+    ix("tna", "Tropical Northern Atlantic SST index", "atlantic", "monthly", "NOAA PSL", "psl", psl("tna.data")),
+    ix("tsa", "Tropical Southern Atlantic SST index", "atlantic", "monthly", "NOAA PSL", "psl", psl("tsa.data")),
+    ix("whwp", "Western Hemisphere Warm Pool", "atlantic", "monthly", "NOAA PSL", "psl", psl("whwp.data")),
+    ix("wemoi", "Western Mediterranean Oscillation (Padua - San Fernando)", "mediterranean", "monthly", "CRU / Univ. Barcelona", "table12", cru("Web_WeMOi-2020.txt"), missing = -999),
+    ix("moi1_daily", "Mediterranean Oscillation Index, Algiers - Cairo, daily", "mediterranean", "daily", "CRU", "ymd", cru("moi1.output.dat"), missing = -99.99),
+    ix("moi2_daily", "Mediterranean Oscillation Index, Israel - Gibraltar, daily", "mediterranean", "daily", "CRU", "ymd", cru("moi2.output.dat"), missing = -99.99),
+    ix("saoi_daily", "Saharan Oscillation Index, Azores - Niamey, daily", "mediterranean", "daily", "CRU", "ymd", cru("SaOI_daily_1950_2023.txt"), missing = -99.99),
+    ix("ncp", "North Sea - Caspian Pattern (1948-2005)", "mediterranean", "monthly", "CRU", "ym", "https://crudata.uea.ac.uk/cru/data/ncp/ncp.dat", missing = -99.99),
+    ix("dmi", "Indian Ocean Dipole Mode Index (HadISST)", "indian", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data"),
+    ix("mjo_daily", "Madden-Julian Oscillation RMM index, daily (value = amplitude)", "tropical", "daily", "Australian Bureau of Meteorology", "bom_rmm", "https://www.bom.gov.au/clim_data/IDCKGEM000/rmm.74toRealtime.txt"),
+    ix("solar", "Solar flux 10.7 cm", "global", "monthly", "NRC Canada", "psl", psl("solar.data")),
+    ix("gmsst", "Global mean land/ocean temperature anomaly", "global", "monthly", "NASA GISS", "psl", psl("gmsst.data")),
+    ix("ao_daily", "Arctic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.ao.cdas.z1000.19500101_current.csv")),
+    ix("nao_daily", "North Atlantic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.nao.cdas.z500.19500101_current.csv")),
+    ix("pna_daily", "Pacific North American pattern, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.pna.cdas.z500.19500101_current.csv")),
+    ix("aao_daily", "Antarctic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.aao.cdas.z700.19790101_current.csv"))
   )
-  df <- as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE)
-  names(df) <- c("id", "name", "group", "frequency", "source", "format", "url")
-  df
 }
