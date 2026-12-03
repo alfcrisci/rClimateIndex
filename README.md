@@ -75,6 +75,25 @@ Downloaded files are cached in `tools::R_user_dir("rClimateIndex", "cache")`
 for 7 days (`max_age`); `index_cache(clear = TRUE)` empties the cache.
 Files already on disk can be read with `read_index_file()`.
 
+## Dashboard of indices and Italian climate
+
+```r
+# temperature and precipitation of the 5 ISTAT macro-areas (ERA5, Open-Meteo)
+it <- get_italy_climate(start = 1979)
+
+# single HTML file, works offline
+index_dashboard(years = 10, climate = it, file = "dashboard.html")
+```
+
+The page shows the monthly plots of the indices over the last N years, the
+correlation plots between each group of indices and temperature and
+precipitation of Nord-Ovest, Nord-Est, Centro, Sud and Isole (monthly
+anomalies; season, lag, period and method selectable in the page), the
+anomaly plots of the five areas and a table of all values. Areas are the mean
+of 3-4 points each (`italy_areas()`); pass your own table to
+`get_italy_climate(areas = ...)` to change them. The first download takes a
+few minutes (one request per point); data are then cached for 30 days.
+
 ## Citation
 
 Please cite the original data providers (NOAA PSL, CPC, NCEI) and the

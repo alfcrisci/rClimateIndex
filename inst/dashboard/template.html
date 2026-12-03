@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__DASHBOARD_TITLE__</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f6f6f4;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e6e6e6;
+  --axis: #b8b8b8;
+  --pos: #ec4647;
+  --neg: #257de0;
+  --mid: #efefef;
+  --line: #191919;
+  --border: #e3e3e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #111111; --surface-1: #191919; --text-primary: #efefef;
+    --text-secondary: #9c9c9c; --grid: #2c2c2c; --axis: #555555;
+    --pos: #eb6263; --neg: #338ced; --mid: #383838; --line: #efefef; --border: #2c2c2c;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #111111; --surface-1: #191919; --text-primary: #efefef;
+  --text-secondary: #9c9c9c; --grid: #2c2c2c; --axis: #555555;
+  --pos: #eb6263; --neg: #338ced; --mid: #383838; --line: #efefef; --border: #2c2c2c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: 24px clamp(12px, 3vw, 40px) 48px;
+}
+header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+header p { margin: 0; color: var(--text-secondary); }
+.filters {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 16px;
+  align-items: end; padding: 12px 0; margin: 16px 0 8px; background: var(--page);
+  border-bottom: 1px solid var(--border);
+}
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.filters select, .filters button {
+  font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-height: 32px;
+}
+.filters button { cursor: pointer; }
+.filters .spacer { flex: 1; }
+h2 { font-size: 18px; margin: 32px 0 4px; font-weight: 650; }
+.section-note { color: var(--text-secondary); margin: 0 0 12px; max-width: 900px; }
+h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin: 20px 0 8px; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 8px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card-title { font-weight: 600; }
+.card-sub { color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-last { font-size: 12px; color: var(--text-secondary); text-align: right; white-space: nowrap; }
+.card-last strong { color: var(--text-primary); font-size: 15px; font-variant-numeric: tabular-nums; }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+#corr { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)); gap: 12px; align-items: start; }
+.corr-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; color: var(--text-secondary); font-size: 12px; margin: 4px 0 12px; }
+.legend .ramp { width: 160px; height: 10px; border-radius: 3px; }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+#tooltip {
+  position: fixed; pointer-events: none; z-index: 10; display: none; min-width: 120px;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 12px;
+}
+#tooltip .tv { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+#tooltip .tl { color: var(--text-secondary); }
+details { margin-top: 10px; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+th, td { border-bottom: 1px solid var(--border); padding: 3px 8px; text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+.table-wrap { overflow: auto; max-height: 420px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+thead th { position: sticky; top: 0; background: var(--surface-1); }
+footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-width: 900px; }
+.hit:hover, .hit:focus { outline: none; }
+.cell-hit:focus { outline: 2px solid var(--text-primary); }
+@media (forced-colors: active) { .bar-pos, .bar-neg { forced-color-adjust: none; } }
+</style>
+</head>
+<body>
+<div class="viz-root" id="root">
+  <header>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filtri">
+    <label>Anni mostrati
+      <select id="f-years"></select>
+    </label>
+    <label>Stagione (correlazioni)
+      <select id="f-season">
+        <option value="all">Tutti i mesi</option>
+        <option value="12,1,2">Inverno (DJF)</option>
+        <option value="3,4,5">Primavera (MAM)</option>
+        <option value="6,7,8">Estate (JJA)</option>
+        <option value="9,10,11">Autunno (SON)</option>
+        <option value="10,11,12,1,2,3">Semestre freddo (ON-DJFM)</option>
+        <option value="4,5,6,7,8,9">Semestre caldo (AMJJAS)</option>
+      </select>
+    </label>
+    <label>Indice in anticipo di
+      <select id="f-lag"></select>
+    </label>
+    <label>Periodo correlazioni
+      <select id="f-period">
+        <option value="window">Come i grafici (ultimi N anni)</option>
+        <option value="all">Intero periodo</option>
+      </select>
+    </label>
+    <label>Metodo
+      <select id="f-method">
+        <option value="pearson">Pearson</option>
+        <option value="spearman">Spearman</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <button id="f-theme" type="button" aria-label="Cambia tema">Tema: auto</button>
+  </div>
+
+  <h2>Indici di teleconnessione: valori mensili</h2>
+  <p class="section-note">Barre rosse sopra zero, blu sotto zero; la linea è la media mobile a 12 mesi.
+    Passa il mouse su una barra per leggere il valore.</p>
+  <div id="indices"></div>
+
+  <h2>Correlazioni con temperatura e pioggia delle 5 macro-aree</h2>
+  <p class="section-note" id="corr-note"></p>
+  <div class="legend" id="corr-legend"></div>
+  <div id="corr"></div>
+
+  <h2>Serie climatiche delle macro-aree</h2>
+  <p class="section-note">Anomalie mensili rispetto alla media dei mesi nel periodo mostrato:
+    temperatura in °C (rosso = più caldo), precipitazione in mm (blu = più piovoso).</p>
+  <div id="climate"></div>
+
+  <h2>Tabella dei valori</h2>
+  <details id="table-details">
+    <summary>Mostra i valori mensili del periodo selezionato</summary>
+    <div class="table-wrap" id="table"></div>
+  </details>
+
+  <footer id="footer"></footer>
+  <div id="tooltip" role="tooltip"></div>
+</div>
+
+<script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("dashboard-data").textContent);
+  var root = document.getElementById("root");
+  var tip = document.getElementById("tooltip");
+  var NS = "http://www.w3.org/2000/svg";
+  var MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+
+  var months = D.months.map(function (m) {
+    var p = m.split("-"); return { y: +p[0], m: +p[1], label: MESI[+p[1] - 1] + " " + p[0] };
+  });
+  var N = months.length;
+  var lastYear = months[N - 1].y;
+  var firstYear = months[0].y;
+
+  // ---------- state & filters ----------
+  var state = { years: D.years_default, season: "all", lag: 0, period: "window", method: "pearson" };
+  var fy = document.getElementById("f-years");
+  [5, 10, 15, 20, 30, 40].forEach(function (y) {
+    if (y < lastYear - firstYear + 1) addOpt(fy, y, "Ultimi " + y + " anni");
+  });
+  addOpt(fy, 0, "Tutti (dal " + firstYear + ")");
+  fy.value = String(D.years_default);
+  if (fy.value === "") { fy.value = "0"; state.years = 0; }
+  var fl = document.getElementById("f-lag");
+  for (var L = 0; L <= 6; L++) addOpt(fl, L, L === 0 ? "0 mesi (stesso mese)" : L + (L === 1 ? " mese" : " mesi"));
+  function addOpt(sel, v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+
+  bind("f-years", function (v) { state.years = +v; renderAll(); });
+  bind("f-season", function (v) { state.season = v; renderCorr(); });
+  bind("f-lag", function (v) { state.lag = +v; renderCorr(); });
+  bind("f-period", function (v) { state.period = v; renderCorr(); });
+  bind("f-method", function (v) { state.method = v; renderCorr(); });
+  function bind(id, fn) { document.getElementById(id).addEventListener("change", function (e) { fn(e.target.value); }); }
+
+  var themes = ["auto", "light", "dark"], ti = 0;
+  document.getElementById("f-theme").addEventListener("click", function (e) {
+    ti = (ti + 1) % 3;
+    if (themes[ti] === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", themes[ti]);
+    e.target.textContent = "Tema: " + themes[ti];
+    renderAll();
+  });
+
+  function windowStart() {
+    if (!state.years) return 0;
+    var y0 = lastYear - state.years + 1;
+    for (var i = 0; i < N; i++) if (months[i].y >= y0) return i;
+    return 0;
+  }
+
+  function css(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+
+  // ---------- helpers ----------
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function div(cls, parent, text) {
+    var e = document.createElement("div"); if (cls) e.className = cls;
+    if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e;
+  }
+  function fmt(v, d) { return v == null || isNaN(v) ? "n.d." : (v > 0 ? "+" : "") + v.toFixed(d == null ? 2 : d); }
+  function showTip(ev, value, lines) {
+    tip.textContent = "";
+    div("tv", tip, value);
+    lines.forEach(function (l) { div("tl", tip, l); });
+    tip.style.display = "block";
+    var x = ev.clientX + 14, y = ev.clientY + 14;
+    var r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = ev.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = ev.clientY - r.height - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+  function niceStep(range, target) {
+    var raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+    return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p;
+  }
+  function runmean(v, w) {
+    var out = new Array(v.length).fill(null), h = Math.floor(w / 2);
+    for (var i = h; i < v.length - (w - h - 1); i++) {
+      var s = 0, n = 0;
+      for (var j = i - h; j < i - h + w; j++) if (v[j] != null) { s += v[j]; n++; }
+      out[i] = n >= w * 0.75 ? s / n : null;
+    }
+    return out;
+  }
+
+  // ---------- bar chart (diverging around zero) ----------
+  function barChart(container, values, opts) {
+    var i0 = windowStart(), vals = values.slice(i0), mo = months.slice(i0);
+    var W = Math.max(container.clientWidth, 280), H = opts.height || 150;
+    var m = { l: 34, r: 6, t: 8, b: 20 };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", "aria-label": opts.aria });
+    container.appendChild(svg);
+    var finite = vals.filter(function (v) { return v != null; });
+    if (!finite.length) { el("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, svg).textContent = "nessun dato nel periodo"; return; }
+    var ext = Math.max(Math.abs(Math.min.apply(null, finite)), Math.abs(Math.max.apply(null, finite))) || 1;
+    var step = niceStep(2 * ext, H < 130 ? 2.5 : 4), top = Math.ceil(ext / step) * step;
+    var y = function (v) { return m.t + (top - v) / (2 * top) * (H - m.t - m.b); };
+    var bw = (W - m.l - m.r) / vals.length;
+    var x = function (i) { return m.l + i * bw; };
+    // grid & y labels
+    for (var g = -top; g <= top + 1e-9; g += step) {
+      var gy = y(g);
+      el("line", { x1: m.l, x2: W - m.r, y1: gy, y2: gy, stroke: Math.abs(g) < 1e-9 ? css("--axis") : css("--grid"), "stroke-width": 1 }, svg);
+      el("text", { x: m.l - 6, y: gy + 3.5, "text-anchor": "end" }, svg).textContent = +g.toFixed(4);
+    }
+    // x labels (years)
+    var nyears = Math.ceil(vals.length / 12), every = nyears > 24 ? 10 : nyears > 12 ? 5 : nyears > 6 ? 2 : 1;
+    mo.forEach(function (d, i) {
+      if (d.m === 1 && d.y % every === 0) {
+        el("line", { x1: x(i), x2: x(i), y1: H - m.b, y2: H - m.b + 4, stroke: css("--axis") }, svg);
+        el("text", { x: x(i), y: H - 5, "text-anchor": "middle" }, svg).textContent = d.y;
+      }
+    });
+    // bars
+    var gap = bw > 4 ? 1 : 0, r = Math.min(2, Math.max(0, (bw - gap) / 2 - 0.5));
+    var pos = opts.posColor || css("--pos"), neg = opts.negColor || css("--neg");
+    vals.forEach(function (v, i) {
+      if (v == null) return;
+      var y0 = y(0), y1 = y(v), hgt = Math.max(Math.abs(y1 - y0), 0.5);
+      el("rect", { x: x(i) + gap / 2, y: Math.min(y0, y1), width: Math.max(bw - gap, 0.6), height: hgt,
+        rx: r, fill: v >= 0 ? pos : neg, class: v >= 0 ? "bar-pos" : "bar-neg" }, svg);
+    });
+    // running mean
+    if (opts.running) {
+      var rm = runmean(values, 12).slice(i0), d = "", pen = false;
+      rm.forEach(function (v, i) {
+        if (v == null) { pen = false; return; }
+        d += (pen ? "L" : "M") + (x(i) + bw / 2).toFixed(1) + " " + y(v).toFixed(1); pen = true;
+      });
+      el("path", { d: d, fill: "none", stroke: css("--line"), "stroke-width": 2, "stroke-linejoin": "round", opacity: 0.75 }, svg);
+    }
+    // hover layer: one hit column per month (bigger than the bar)
+    var hl = el("line", { y1: m.t, y2: H - m.b, stroke: css("--text-secondary"), "stroke-width": 1, opacity: 0 }, svg);
+    var hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", class: "hit" }, svg);
+    hit.addEventListener("pointermove", function (ev) {
+      var b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * W / b.width;
+      var i = Math.min(vals.length - 1, Math.max(0, Math.floor((px - m.l) / bw)));
+      hl.setAttribute("x1", x(i) + bw / 2); hl.setAttribute("x2", x(i) + bw / 2); hl.setAttribute("opacity", 0.6);
+      showTip(ev, fmt(vals[i], opts.digits) + (opts.units || ""), [mo[i].label, opts.label]);
+    });
+    hit.addEventListener("pointerleave", function () { hl.setAttribute("opacity", 0); hideTip(); });
+  }
+
+  // ---------- section 1: indices ----------
+  function renderIndices() {
+    var host = document.getElementById("indices"); host.textContent = "";
+    D.groups.forEach(function (g) {
+      var list = D.indices.filter(function (s) { return s.group === g.id; });
+      if (!list.length) return;
+      var h = document.createElement("h3"); h.className = "group"; h.textContent = g.label; host.appendChild(h);
+      var grid = div("grid", host);
+      list.forEach(function (s) {
+        var card = div("card", grid), head = div("card-head", card), left = div("", head);
+        div("card-title", left, s.id.toUpperCase());
+        var sub = div("card-sub", left, s.name); sub.title = s.name;
+        var li = lastIndex(s.values), last = div("card-last", head);
+        if (li >= 0) {
+          var st = document.createElement("strong"); st.textContent = fmt(s.values[li]); last.appendChild(st);
+          last.appendChild(document.createElement("br"));
+          last.appendChild(document.createTextNode(months[li].label));
+        }
+        var box = div("", card);
+        barChart(box, s.values, { running: true, label: s.id.toUpperCase(), aria: "Valori mensili di " + s.name });
+      });
+    });
+  }
+  function lastIndex(v) { for (var i = v.length - 1; i >= 0; i--) if (v[i] != null) return i; return -1; }
+
+  // ---------- statistics ----------
+  function anomalies(v, i0, i1) {
+    var s = new Array(12).fill(0), n = new Array(12).fill(0), out = v.slice();
+    for (var i = i0; i < i1; i++) if (v[i] != null) { s[months[i].m - 1] += v[i]; n[months[i].m - 1]++; }
+    for (var j = 0; j < v.length; j++) out[j] = v[j] == null || !n[months[j].m - 1] ? null : v[j] - s[months[j].m - 1] / n[months[j].m - 1];
+    return out;
+  }
+  function ranks(a) {
+    var idx = a.map(function (v, i) { return [v, i]; }).sort(function (p, q) { return p[0] - q[0]; });
+    var r = new Array(a.length), i = 0;
+    while (i < idx.length) {
+      var j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+      for (var k = i; k <= j; k++) r[idx[k][1]] = (i + j) / 2 + 1;
+      i = j + 1;
+    }
+    return r;
+  }
+  function pearson(a, b) {
+    var n = a.length, ma = 0, mb = 0;
+    for (var i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    var sab = 0, saa = 0, sbb = 0;
+    for (i = 0; i < n; i++) { var da = a[i] - ma, db = b[i] - mb; sab += da * db; saa += da * da; sbb += db * db; }
+    return saa && sbb ? sab / Math.sqrt(saa * sbb) : NaN;
+  }
+  // two-sided p-value of r with n pairs (Student t, df = n - 2)
+  function pval(r, n) {
+    if (!isFinite(r) || n < 4) return NaN;
+    var df = n - 2, t = Math.abs(r) * Math.sqrt(df / Math.max(1e-12, 1 - r * r));
+    return ibeta(df / (df + t * t), df / 2, 0.5);
+  }
+  function ibeta(x, a, b) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var lbeta = lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x);
+    if (x < (a + 1) / (a + b + 2)) return Math.exp(lbeta) * betacf(x, a, b) / a;
+    return 1 - Math.exp(lbeta) * betacf(1 - x, b, a) / b;
+  }
+  function betacf(x, a, b) {
+    var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    d = 1 / (Math.abs(d) < 1e-30 ? 1e-30 : d); var h = d;
+    for (var m = 1; m <= 200; m++) {
+      var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; d = 1 / (Math.abs(d) < 1e-30 ? 1e-30 : d); c = 1 + aa / c; c = Math.abs(c) < 1e-30 ? 1e-30 : c; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; d = 1 / (Math.abs(d) < 1e-30 ? 1e-30 : d); c = 1 + aa / c; c = Math.abs(c) < 1e-30 ? 1e-30 : c;
+      var del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break;
+    }
+    return h;
+  }
+  function lgamma(z) {
+    var g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    var x = z, y = z, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp);
+    var ser = 1.000000000190015; for (var j = 0; j < 6; j++) ser += g[j] / ++y;
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+
+  function correlate(idxVals, cliVals) {
+    var i0 = state.period === "window" ? windowStart() : 0;
+    var A = anomalies(idxVals, i0, N), B = anomalies(cliVals, i0, N);
+    var seas = state.season === "all" ? null : state.season.split(",").map(Number);
+    var a = [], b = [];
+    for (var i = Math.max(i0, state.lag); i < N; i++) {
+      if (seas && seas.indexOf(months[i].m) < 0) continue;
+      var x = A[i - state.lag], y = B[i];
+      if (x == null || y == null) continue;
+      a.push(x); b.push(y);
+    }
+    if (a.length < 6) return { r: NaN, p: NaN, n: a.length };
+    if (state.method === "spearman") { a = ranks(a); b = ranks(b); }
+    var r = pearson(a, b);
+    return { r: r, p: pval(r, a.length), n: a.length };
+  }
+
+  // ---------- color scale (diverging, saturates at |r| = RMAX) ----------
+  var RMAX = 0.6;
+  function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function mix(c1, c2, t) { var a = hex2rgb(c1), b = hex2rgb(c2); return "rgb(" + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(",") + ")"; }
+  function rcolor(r) {
+    if (!isFinite(r)) return css("--mid");
+    var t = Math.min(1, Math.abs(r) / RMAX);
+    return mix(css("--mid"), r >= 0 ? css("--pos") : css("--neg"), t);
+  }
+
+  // ---------- section 2: correlation matrices ----------
+  function renderCorrLegend() {
+    var lg = document.getElementById("corr-legend"); lg.textContent = "";
+    var k1 = document.createElement("span"); k1.className = "key";
+    var ramp = document.createElement("span"); ramp.className = "ramp";
+    ramp.style.background = "linear-gradient(90deg," + css("--neg") + "," + css("--mid") + "," + css("--pos") + ")";
+    k1.appendChild(document.createTextNode("−" + RMAX)); k1.appendChild(ramp); k1.appendChild(document.createTextNode("+" + RMAX + " (r)"));
+    lg.appendChild(k1);
+    var k2 = document.createElement("span"); k2.className = "key";
+    k2.textContent = "Area del cerchio ∝ |r| · numero mostrato solo se p < 0.05";
+    lg.appendChild(k2);
+  }
+
+  function renderCorr() {
+    var host = document.getElementById("corr"); host.textContent = "";
+    var y0 = state.period === "window" ? months[windowStart()].y : firstYear;
+    var seasonLabel = document.getElementById("f-season").selectedOptions[0].textContent;
+    document.getElementById("corr-note").textContent =
+      "Correlazione " + (state.method === "pearson" ? "di Pearson" : "di Spearman") +
+      " tra le anomalie mensili (ciclo stagionale rimosso) degli indici e delle serie di area, " +
+      seasonLabel.toLowerCase() + ", " + y0 + "–" + lastYear +
+      (state.lag ? ", con l'indice in anticipo di " + state.lag + (state.lag === 1 ? " mese" : " mesi") : ", stesso mese") +
+      ". I valori mensili sono autocorrelati: la significatività va presa come indicativa.";
+    renderCorrLegend();
+    var cols = D.climate;
+    var tables = [];
+    D.groups.forEach(function (g) {
+      var rows = D.indices.filter(function (s) { return s.group === g.id; });
+      if (!rows.length) return;
+      var card = div("corr-card", host);
+      var h = document.createElement("h3"); h.className = "group"; h.style.marginTop = "0"; h.textContent = g.label; card.appendChild(h);
+      var cell = 44, lw = 80, top = 44;
+      var W = lw + cols.length * cell + 8, H = top + rows.length * cell + 6;
+      var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img",
+        "aria-label": "Matrice di correlazione per " + g.label }, card);
+      svg.style.width = W + "px";
+      // column group headers
+      var vars = [];
+      cols.forEach(function (c, j) { if (!vars.length || vars[vars.length - 1].v !== c.var) vars.push({ v: c.var, label: c.var_label, j0: j, j1: j }); else vars[vars.length - 1].j1 = j; });
+      vars.forEach(function (vg) {
+        var x0 = lw + vg.j0 * cell, x1 = lw + (vg.j1 + 1) * cell;
+        el("text", { x: (x0 + x1) / 2, y: 12, "text-anchor": "middle", style: "font-weight:600;fill:var(--text-primary)" }, svg).textContent = vg.label;
+        el("line", { x1: x0 + 4, x2: x1 - 4, y1: 17, y2: 17, stroke: css("--axis") }, svg);
+      });
+      cols.forEach(function (c, j) {
+        el("text", { x: lw + j * cell + cell / 2, y: top - 8, "text-anchor": "middle" }, svg).textContent = c.short;
+      });
+      var tab = { group: g.label, rows: [] };
+      rows.forEach(function (s, i) {
+        var cy = top + i * cell + cell / 2;
+        el("text", { x: lw - 8, y: cy + 4, "text-anchor": "end", style: "fill:var(--text-primary);font-weight:600" }, svg).textContent = s.id.toUpperCase();
+        var trow = { id: s.id.toUpperCase(), vals: [] };
+        cols.forEach(function (c, j) {
+          var res = correlate(s.values, c.values), cx = lw + j * cell + cell / 2;
+          trow.vals.push(res);
+          el("rect", { x: lw + j * cell + 1, y: top + i * cell + 1, width: cell - 2, height: cell - 2, rx: 4, fill: "none", stroke: css("--grid") }, svg);
+          if (isFinite(res.r)) {
+            var rad = Math.max(2, Math.sqrt(Math.min(1, Math.abs(res.r) / RMAX)) * (cell / 2 - 4));
+            el("circle", { cx: cx, cy: cy, r: rad, fill: rcolor(res.r) }, svg);
+            if (res.p < 0.05) {
+              var tt = el("text", { x: cx, y: cy + 4, "text-anchor": "middle", style: "font-weight:650;fill:var(--text-primary);font-size:11px" }, svg);
+              tt.textContent = res.r.toFixed(2).replace("0.", ".");
+            }
+          }
+          var hit = el("rect", { x: lw + j * cell, y: top + i * cell, width: cell, height: cell, fill: "transparent", tabindex: 0, class: "cell-hit" }, svg);
+          var tipFn = function (ev) {
+            showTip(ev, "r = " + (isFinite(res.r) ? res.r.toFixed(3) : "n.d."),
+              [s.id.toUpperCase() + " × " + c.label, "p = " + (isFinite(res.p) ? (res.p < 0.001 ? "< 0.001" : res.p.toFixed(3)) : "n.d.") + " · n = " + res.n]);
+          };
+          hit.addEventListener("pointermove", tipFn);
+          hit.addEventListener("focus", function () { var b = hit.getBoundingClientRect(); tipFn({ clientX: b.right, clientY: b.bottom }); });
+          hit.addEventListener("pointerleave", hideTip); hit.addEventListener("blur", hideTip);
+        });
+        tab.rows.push(trow);
+      });
+      // table view for this group
+      var det = document.createElement("details"), sm = document.createElement("summary");
+      sm.textContent = "Tabella delle correlazioni (r, p, n)"; det.appendChild(sm);
+      var wrap = div("table-wrap", det), t = document.createElement("table"), thead = t.createTHead(), hr = thead.insertRow();
+      th(hr, "Indice"); cols.forEach(function (c) { th(hr, c.label); });
+      var tb = t.createTBody();
+      tab.rows.forEach(function (r) {
+        var tr = tb.insertRow(); td(tr, r.id);
+        r.vals.forEach(function (v) { td(tr, isFinite(v.r) ? v.r.toFixed(2) + (v.p < 0.05 ? "*" : "") + " (n=" + v.n + ")" : "n.d."); });
+      });
+      wrap.appendChild(t); card.appendChild(det);
+    });
+  }
+  function th(tr, t) { var c = document.createElement("th"); c.textContent = t; tr.appendChild(c); }
+  function td(tr, t) { var c = tr.insertCell(); c.textContent = t; }
+
+  // ---------- section 3: climate series ----------
+  function renderClimate() {
+    var host = document.getElementById("climate"); host.textContent = "";
+    var i0 = windowStart(), grid = div("grid", host);
+    D.areas.forEach(function (a) {
+      var card = div("card", grid), head = div("card-head", card), left = div("", head);
+      div("card-title", left, a.label);
+      div("card-sub", left, a.points);
+      D.climate.filter(function (c) { return c.area === a.id; }).forEach(function (c) {
+        var an = anomalies(c.values, i0, N);
+        div("card-sub", card, c.var_label + " — anomalia (" + c.units + ")");
+        var box = div("", card);
+        var wet = c.var === "P";
+        barChart(box, an, { height: 110, running: true, units: " " + c.units, digits: wet ? 0 : 1, label: c.label,
+          posColor: wet ? css("--neg") : null, negColor: wet ? css("--pos") : null, aria: "Anomalie di " + c.label });
+      });
+    });
+  }
+
+  // ---------- table ----------
+  function renderTable() {
+    var host = document.getElementById("table"); host.textContent = "";
+    if (!document.getElementById("table-details").open) return;
+    var i0 = windowStart(), t = document.createElement("table"), hr = t.createTHead().insertRow();
+    th(hr, "Mese");
+    D.indices.forEach(function (s) { th(hr, s.id.toUpperCase()); });
+    D.climate.forEach(function (c) { th(hr, c.label + " (" + c.units + ")"); });
+    var tb = t.createTBody();
+    for (var i = N - 1; i >= i0; i--) {
+      var tr = tb.insertRow(); td(tr, D.months[i]);
+      D.indices.forEach(function (s) { td(tr, s.values[i] == null ? "" : s.values[i].toFixed(2)); });
+      D.climate.forEach(function (c) { td(tr, c.values[i] == null ? "" : c.values[i].toFixed(1)); });
+    }
+    host.appendChild(t);
+  }
+  document.getElementById("table-details").addEventListener("toggle", renderTable);
+
+  function renderAll() { renderIndices(); renderCorr(); renderClimate(); renderTable(); }
+
+  document.getElementById("title").textContent = D.title;
+  document.getElementById("subtitle").textContent = "Dati fino a " + months[N - 1].label + " · generato il " + D.generated;
+  document.getElementById("footer").textContent = D.footer;
+  renderAll();
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+})();
+</script>
+</body>
+</html>

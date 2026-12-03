@@ -1,0 +1,176 @@
+#' Interactive HTML dashboard of indices and Italian climate
+#'
+#' Downloads the requested indices and the monthly temperature and
+#' precipitation of the Italian macro-areas, and writes a single
+#' self-contained HTML file (no external libraries, works offline) with:
+#' \itemize{
+#'   \item monthly bar plots of each index over the last \code{years} years,
+#'     grouped by family, with a 12-month running mean;
+#'   \item correlation plots (corrplot style) between the indices of each
+#'     group and temperature and precipitation of the five areas, computed on
+#'     monthly anomalies, with selectable season, lag, period and method;
+#'   \item monthly anomaly plots of temperature and precipitation per area;
+#'   \item a table of all values.
+#' }
+#' The number of years, season, lag and method can be changed in the page.
+#'
+#' @param ids character Index identifiers (see \code{\link{list_indices}}).
+#'   Daily indices are converted to monthly means.
+#' @param years integer Number of years shown when the page opens. Default 10.
+#' @param climate data.frame Output of \code{\link{get_italy_climate}}; if
+#'   \code{NULL} (default) it is downloaded from \code{start}.
+#' @param start numeric First year of the data embedded in the page.
+#'   Default 1979.
+#' @param file character Output HTML file.
+#' @param title character Page title.
+#' @param open logical Open the page in the browser. Default
+#'   \code{interactive()}.
+#' @return The path of the HTML file, invisibly.
+#' @examples
+#' \donttest{
+#' index_dashboard(years = 10, file = file.path(tempdir(), "dashboard.html"))
+#' }
+#' @export
+index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur",
+                                    "soi", "nino34", "pdo", "amo", "tna",
+                                    "wemoi", "moi2_daily", "dmi", "qbo"),
+                            years = 10, climate = NULL, start = 1979,
+                            file = "rClimateIndex_dashboard.html",
+                            title = "Indici di teleconnessione e clima delle macro-aree italiane",
+                            open = interactive()) {
+  tpl_path <- system.file("dashboard", "template.html", package = "rClimateIndex")
+  if (!nzchar(tpl_path)) stop("Dashboard template not found in the package.", call. = FALSE)
+  cat_df <- index_catalog()
+
+  # indices -----------------------------------------------------------------
+  idx <- list()
+  for (id in tolower(ids)) {
+    row <- cat_df[cat_df$id == id, ]
+    if (nrow(row) == 0) { warning("Unknown index skipped: ", id, call. = FALSE); next }
+    x <- tryCatch(get_index(id, start = start), error = function(e) {
+      warning("Index ", id, " skipped: ", conditionMessage(e), call. = FALSE)
+      NULL
+    })
+    if (is.null(x) || nrow(x) == 0) next
+    if (row$frequency == "daily") x <- monthly_from_daily(x)
+    idx[[length(idx) + 1]] <- list(id = sub("_daily$", "", id), name = sub(", daily", "", row$name),
+                                   group = row$group, source = row$source, data = x)
+  }
+  if (!length(idx)) stop("No index could be downloaded.", call. = FALSE)
+
+  if (is.null(climate)) climate <- get_italy_climate(start = start)
+  html <- build_dashboard_html(idx, climate, years = years, start = start, title = title,
+                               template = tpl_path)
+  con <- file(file, open = "wb")
+  writeLines(enc2utf8(html), con, useBytes = TRUE)
+  close(con)
+  if (isTRUE(open)) utils::browseURL(normalizePath(file))
+  invisible(normalizePath(file))
+}
+
+# idx: list of list(id, name, group, source, data = monthly data.frame)
+build_dashboard_html <- function(idx, climate, years, start, title, template) {
+  # climate -----------------------------------------------------------------
+  areas_tab <- attr(climate, "areas")
+  area_ids <- unique(climate$area)
+
+  # common monthly axis -----------------------------------------------------
+  last <- max(c(do.call(c, lapply(idx, function(s) max(s$data$date))), max(climate$date)))
+  axis <- seq(as.Date(sprintf("%d-01-01", start)), as.Date(format(last, "%Y-%m-01")), by = "month")
+  key <- format(axis, "%Y-%m")
+  on_axis <- function(dates, values) unname(stats::setNames(values, format(dates, "%Y-%m"))[key])
+
+  group_labels <- c(atmosphere = "Atmosfera (emisfero nord)", enso = "ENSO",
+                    pacific = "Pacifico", atlantic = "Atlantico",
+                    mediterranean = "Mediterraneo", indian = "Oceano Indiano",
+                    tropical = "Tropici", global = "Globali")
+  groups <- unique(vapply(idx, `[[`, "", "group"))
+  groups <- names(group_labels)[names(group_labels) %in% groups]
+
+  deg <- "\u00b0C"
+  clim_series <- list()
+  for (v in c("T", "P")) {
+    for (a in area_ids) {
+      sub <- climate[climate$area == a, ]
+      lab <- sub$area_label[1]
+      clim_series[[length(clim_series) + 1]] <- list(
+        id = paste0(v, "_", a), area = a, var = v,
+        var_label = if (v == "T") "Temperatura" else "Precipitazione",
+        short = a, label = paste(if (v == "T") "Temperatura" else "Precipitazione", lab),
+        units = if (v == "T") deg else "mm",
+        values = on_axis(sub$date, if (v == "T") sub$tmean else sub$prec))
+    }
+  }
+  areas <- lapply(area_ids, function(a) {
+    pts <- if (!is.null(areas_tab)) paste(areas_tab$point[areas_tab$area == a], collapse = ", ") else ""
+    list(id = a, label = climate$area_label[climate$area == a][1],
+         points = if (nzchar(pts)) paste("Media di:", pts) else "")
+  })
+
+  # JSON --------------------------------------------------------------------
+  j_idx <- vapply(idx, function(s) {
+    json_obj(list(id = json_str(s$id), name = json_str(s$name), group = json_str(s$group),
+                  source = json_str(s$source),
+                  values = json_num(on_axis(s$data$date, s$data$value), 3)))
+  }, "")
+  j_cli <- vapply(clim_series, function(s) {
+    json_obj(list(id = json_str(s$id), area = json_str(s$area), var = json_str(s$var),
+                  var_label = json_str(s$var_label), short = json_str(s$short),
+                  label = json_str(s$label), units = json_str(s$units),
+                  values = json_num(s$values, 2)))
+  }, "")
+  j_grp <- vapply(groups, function(g) json_obj(list(id = json_str(g), label = json_str(group_labels[[g]]))), "")
+  j_area <- vapply(areas, function(a) json_obj(list(id = json_str(a$id), label = json_str(a$label),
+                                                    points = json_str(a$points))), "")
+  footer <- paste0("Fonti degli indici: ", paste(unique(vapply(idx, `[[`, "", "source")), collapse = ", "),
+                   ". Temperatura e precipitazione: ",
+                   if (!is.null(attr(climate, "source"))) attr(climate, "source") else "ERA5 via Open-Meteo",
+                   " (Copernicus Climate Change Service / ECMWF). Generato con rClimateIndex ",
+                   utils::packageVersion("rClimateIndex"), ".")
+  json <- json_obj(list(
+    title = json_str(title),
+    generated = json_str(format(Sys.Date(), "%d/%m/%Y")),
+    footer = json_str(footer),
+    years_default = as.character(as.integer(years)),
+    months = paste0("[", paste(json_str(key), collapse = ","), "]"),
+    groups = paste0("[", paste(j_grp, collapse = ","), "]"),
+    areas = paste0("[", paste(j_area, collapse = ","), "]"),
+    indices = paste0("[", paste(j_idx, collapse = ","), "]"),
+    climate = paste0("[", paste(j_cli, collapse = ","), "]")
+  ))
+
+  tpl <- paste(readLines(template, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  html <- fill_template(tpl, "__DASHBOARD_TITLE__", html_escape(title))
+  fill_template(html, "__DASHBOARD_DATA__", json)
+}
+
+fill_template <- function(tpl, token, value) {
+  parts <- strsplit(tpl, token, fixed = TRUE)[[1]]
+  paste(parts, collapse = value)
+}
+
+html_escape <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  gsub(">", "&gt;", x, fixed = TRUE)
+}
+
+json_str <- function(x) {
+  x <- enc2utf8(as.character(x))
+  x <- gsub("\\", "\\\\", x, fixed = TRUE)
+  x <- gsub("\"", "\\\"", x, fixed = TRUE)
+  x <- gsub("\n", "\\n", x, fixed = TRUE)
+  x <- gsub("\r", "", x, fixed = TRUE)
+  x <- gsub("\t", " ", x, fixed = TRUE)
+  x <- gsub("</", "<\\/", x, fixed = TRUE)   # never close the <script> block
+  paste0("\"", x, "\"")
+}
+
+json_num <- function(v, digits = 3) {
+  s <- ifelse(is.na(v), "null", format(round(v, digits), scientific = FALSE, trim = TRUE, drop0trailing = TRUE))
+  paste0("[", paste(s, collapse = ","), "]")
+}
+
+json_obj <- function(fields) {
+  paste0("{", paste0(json_str(names(fields)), ":", unlist(fields), collapse = ","), "}")
+}

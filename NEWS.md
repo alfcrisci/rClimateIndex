@@ -1,3 +1,14 @@
+# rClimateIndex 0.4.0
+
+* `index_dashboard()`: self-contained interactive HTML dashboard with monthly
+  plots of the indices over the last N years, corrplot-style correlation
+  matrices by index group against temperature and precipitation of the five
+  Italian macro-areas (season, lag, period and Pearson/Spearman selectable),
+  area anomaly plots and a table view; light and dark themes.
+* `get_italy_climate()`: monthly mean temperature and total precipitation of
+  the ISTAT macro-areas from ERA5 via the Open-Meteo archive API, with cache.
+* `italy_areas()`: points used for each macro-area.
+
 # rClimateIndex 0.3.0
 
 * New indices: East Atlantic (`ea`), Scandinavia (`scand`), Polar/Eurasia

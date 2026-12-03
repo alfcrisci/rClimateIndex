@@ -1,7 +1,7 @@
 Package: rClimateIndex
 Type: Package
 Title: Retrieve Global Climate Indices for Teleconnection Analysis
-Version: 0.3.0
+Version: 0.4.0
 Date: 2026-12-03
 Authors@R: c(
     person("Alfonso", "Crisci", role = c("aut", "cre"), email = "alfonso.crisci@cnr.it")
@@ -15,7 +15,10 @@ Description: Downloads and parses the main global climate and teleconnection
     Mediterranean indices MOI, WeMOI, SaOI and NCP, the Madden-Julian
     Oscillation (RMM) and others, monthly and daily. Returns tidy data frames and provides seasonal aggregation,
     monthly anomalies and lagged correlations between a local series and the
-    indices.
+    indices. Monthly temperature and precipitation of the Italian
+    macro-areas are retrieved from the ERA5 reanalysis through the
+    Open-Meteo API, and an interactive HTML dashboard shows the indices and
+    their correlations with the Italian series.
 License: GPL-3
 URL: https://github.com/alfcrisci/rClimateIndex
 BugReports: https://github.com/alfcrisci/rClimateIndex/issues
@@ -27,6 +30,7 @@ Imports:
     utils
 Suggests:
     curl,
+    jsonlite,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Encoding: UTF-8

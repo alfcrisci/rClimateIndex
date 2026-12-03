@@ -2,8 +2,11 @@
 
 export(get_index)
 export(get_indices)
+export(get_italy_climate)
 export(index_anomaly)
 export(index_cache)
+export(index_dashboard)
+export(italy_areas)
 export(list_indices)
 export(monthly_from_daily)
 export(plot_index)
