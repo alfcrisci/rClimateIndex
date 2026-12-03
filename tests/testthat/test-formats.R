@@ -86,3 +86,31 @@ test_that("live: BoM MJO", {
   x <- live_check("mjo_daily", "www.bom.gov.au")
   expect_true(all(x$phase %in% c(1:8, NA)))
 })
+
+test_that("decimal commas are converted (CRU WeMOI)", {
+  w <- c("WeMOi monthly data", "-999 missing value",
+         "\tJan\tFeb\tMar\tApr\tMay\tJun\tJul\tAug\tSep\tOct\tNov\tDec",
+         "1821\t-1,23\t-1,61\t0,38\t-0,23\t-0,77\t0,07\t-1,40\t-1,51\t-0,55\t-1,06\t-1,35\t0,38",
+         "1824\t-0,45\t-1,11\t1,09\t0,69\t-0,50\t-0,44\t-3,06\t-1,68\t-1,97\t0,39\t0,75\t-999")
+  x <- read_index_file(lines = w, format = "table12", missing = -999)
+  expect_equal(nrow(x), 23)
+  expect_equal(x$value[1], -1.23)
+  expect_equal(x$value[23], 0.75)
+})
+
+test_that("CPC table with touching fixed-width numbers (real layout)", {
+  tele <- c(" STANDARDIZED NORTHERN HEMISPHERE TELECONNECTION INDICES (1981-2010 Clim)",
+            "column 1: Year (yy)",
+            "PATTERN VALUES ARE SET TO -99.9 FOR MONTHS IN WHICH THE PATTERN IS NOT A LEADING MODE",
+            "",
+            "yyyy mm   NAO   EA    WP   EP/NP  PNA  EA/WR  SCA   TNH   POL  PT    Expl. Var.",
+            "",
+            "1950  1   0.56 -2.71 -1.69  0.91 -3.65  2.29  0.78  0.55 -0.71-99.90   86.0",
+            "1950  3  -0.78  0.82 -0.38 -0.02 -0.06 -1.80 -0.22-99.90  0.78-99.90   54.3")
+  pol <- read_index_file(lines = tele, format = "cpc_tele", field = "POL")
+  expect_equal(pol$value, c(-0.71, 0.78))
+  tnh <- read_index_file(lines = tele, format = "cpc_tele", field = "TNH")
+  expect_equal(tnh$value, 0.55)   # trailing month not defined for TNH is trimmed
+  sca <- read_index_file(lines = tele, format = "cpc_tele", field = "SCA")
+  expect_equal(sca$value, c(0.78, -0.22))
+})

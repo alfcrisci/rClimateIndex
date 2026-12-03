@@ -12,11 +12,14 @@ list_indices(frequency = NULL, group = NULL)
 
 \item{group}{character Optional filter on the index group, one of
 \code{"atmosphere"}, \code{"enso"}, \code{"pacific"}, \code{"atlantic"},
-\code{"indian"}, \code{"global"}.}
+\code{"mediterranean"}, \code{"indian"}, \code{"tropical"},
+\code{"global"}.}
 }
 \value{
 A data.frame with columns \code{id}, \code{name}, \code{group},
-  \code{frequency}, \code{source}, \code{format} and \code{url}.
+  \code{frequency}, \code{source}, \code{format}, \code{url},
+  \code{field} (column used in multi-index tables) and \code{missing}
+  (missing value code, when fixed).
 }
 \description{
 Lists the indices that \code{\link{get_index}} can download, with their
@@ -25,5 +28,6 @@ source, frequency and data URL.
 \examples{
 list_indices()
 list_indices(group = "enso")
+list_indices(group = "mediterranean")
 list_indices(frequency = "daily")
 }

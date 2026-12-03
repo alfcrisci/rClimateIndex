@@ -77,7 +77,7 @@ index_catalog <- function() {
     ix("wemoi", "Western Mediterranean Oscillation (Padua - San Fernando)", "mediterranean", "monthly", "CRU / Univ. Barcelona", "table12", cru("Web_WeMOi-2020.txt"), missing = -999),
     ix("moi1_daily", "Mediterranean Oscillation Index, Algiers - Cairo, daily", "mediterranean", "daily", "CRU", "ymd", cru("moi1.output.dat"), missing = -99.99),
     ix("moi2_daily", "Mediterranean Oscillation Index, Israel - Gibraltar, daily", "mediterranean", "daily", "CRU", "ymd", cru("moi2.output.dat"), missing = -99.99),
-    ix("saoi_daily", "Saharan Oscillation Index, Azores - Niamey, daily", "mediterranean", "daily", "CRU", "ymd", cru("SaOI_daily_1950_2023.txt"), missing = -99.99),
+    ix("saoi_daily", "Saharan Oscillation Index, Azores - Niamey, daily", "mediterranean", "daily", "CRU", "ymd", cru("SaOI/SaOI_daily_1950_2023.txt"), missing = -99.99),
     ix("ncp", "North Sea - Caspian Pattern (1948-2005)", "mediterranean", "monthly", "CRU", "ym", "https://crudata.uea.ac.uk/cru/data/ncp/ncp.dat", missing = -99.99),
     ix("dmi", "Indian Ocean Dipole Mode Index (HadISST)", "indian", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data"),
     ix("mjo_daily", "Madden-Julian Oscillation RMM index, daily (value = amplitude)", "tropical", "daily", "Australian Bureau of Meteorology", "bom_rmm", "https://www.bom.gov.au/clim_data/IDCKGEM000/rmm.74toRealtime.txt"),

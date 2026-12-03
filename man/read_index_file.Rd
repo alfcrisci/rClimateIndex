@@ -7,7 +7,9 @@
 read_index_file(
   file = NULL,
   lines = NULL,
-  format = c("psl", "ncei", "cpc_daily")
+  format = c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm", "ncei"),
+  field = NULL,
+  missing = NULL
 )
 }
 \arguments{
@@ -15,17 +17,27 @@ read_index_file(
 
 \item{lines}{character Lines of the file, as from \code{readLines()}.}
 
-\item{format}{character One of \code{"psl"}, \code{"ncei"},
-\code{"cpc_daily"}.}
+\item{format}{character One of \code{"psl"}, \code{"table12"},
+\code{"cpc_tele"}, \code{"ym"}, \code{"ymd"}, \code{"cpc_daily"},
+\code{"bom_rmm"}. \code{"ncei"} is accepted as an alias of
+\code{"table12"}.}
+
+\item{field}{character Column to extract for \code{"cpc_tele"}.}
+
+\item{missing}{numeric Missing value code for \code{"table12"},
+\code{"ym"} and \code{"ymd"}. Default 99.99 for \code{"table12"} and
+-99.99 for the others.}
 }
 \value{
 A data.frame with \code{date}, \code{year}, \code{month},
-  (\code{day} for daily data) and \code{value}. Notes found in PSL files
-  are stored in the \code{"notes"} attribute.
+  (\code{day} for daily data) and \code{value}. For \code{"bom_rmm"},
+  \code{value} is the MJO amplitude and the columns \code{rmm1},
+  \code{rmm2} and \code{phase} are added. Notes found in PSL files are
+  stored in the \code{"notes"} attribute.
 }
 \description{
-Parsers for the three text formats used by NOAA. They work on a local file
-or on a character vector of lines and are used internally by
+Parsers for the text formats used by the data providers. They work on a
+local file or on a character vector of lines and are used internally by
 \code{\link{get_index}}; they are exported to read files already
 downloaded.
 }
@@ -34,9 +46,18 @@ downloaded.
   \item{psl}{NOAA PSL "correlation" format: a first line with the first and
     last year, one row per year with 12 monthly values, a line with the
     missing value code and some lines of notes.}
-  \item{ncei}{NOAA NCEI tables (e.g. ERSST PDO): header lines followed by
-    one row per year with 12 monthly values; 99.99 means missing.}
+  \item{table12}{Header lines followed by one row per year with 12 monthly
+    values (NOAA NCEI PDO, CRU WeMOI). Values equal to \code{missing} are
+    set to \code{NA}.}
+  \item{cpc_tele}{NOAA CPC table of Northern Hemisphere teleconnection
+    indices (\code{tele_index.nh}): year, month and one column per pattern;
+    \code{field} selects the pattern (e.g. \code{"EA"}, \code{"SCA"}).}
+  \item{ym}{One row per month: year, month, value (CRU NCP).}
+  \item{ymd}{One row per day: year, month, day, value, separated by spaces
+    or tabs, or in fixed width (CRU MOI, SaOI).}
   \item{cpc_daily}{NOAA CPC daily CSV: year, month, day, value.}
+  \item{bom_rmm}{Australian Bureau of Meteorology MJO RMM file: year,
+    month, day, RMM1, RMM2, phase, amplitude.}
 }
 }
 \examples{

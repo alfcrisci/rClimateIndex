@@ -68,6 +68,14 @@ read_index_file <- function(file = NULL, lines = NULL,
          bom_rmm = parse_bom_rmm(lines))
 }
 
+# Some files (e.g. CRU WeMOI) use the decimal comma: "-1,23" -> "-1.23".
+# Only lines without any decimal point are converted.
+decimal_comma <- function(lines) {
+  fix <- !grepl(".", lines, fixed = TRUE) & grepl("[0-9],[0-9]", lines)
+  lines[fix] <- gsub("([0-9]),([0-9])", "\\1.\\2", lines[fix])
+  lines
+}
+
 num_tokens <- function(lines) {
   lapply(strsplit(trimws(lines), "[[:space:]]+"),
          function(t) suppressWarnings(as.numeric(t)))
@@ -128,6 +136,7 @@ parse_psl <- function(lines) {
 }
 
 parse_table12 <- function(lines, missing = 99.99) {
+  lines <- decimal_comma(lines)
   num <- num_tokens(lines)
   is_row <- vapply(num, is_year_row, logical(1))
   if (!any(is_row)) stop("No rows with a year and 12 monthly values found.", call. = FALSE)
@@ -151,7 +160,11 @@ parse_cpc_tele <- function(lines, field) {
   }
   # data rows have year and month in front of the pattern values, so they hold
   # as many tokens as the header (if it has yyyy mm) or two more
-  num <- num_tokens(lines[-seq_len(hdr_i[1])])
+  # numbers are in fixed width and can touch each other ("-0.71-99.90"),
+  # so they are extracted with a regular expression, not by splitting on spaces
+  body <- lines[-seq_len(hdr_i[1])]
+  num <- lapply(regmatches(body, gregexpr("-?[0-9]+(\\.[0-9]+)?", body)),
+                function(t) suppressWarnings(as.numeric(t)))
   shift <- if (any(grepl("^(Y|YR|YEAR|YYYY)$", hdr[1]))) 0 else 2
   rows <- Filter(function(v) length(v) >= col + shift &&
                    is_year(v[1]) && !is.na(v[2]) && v[2] %in% 1:12, num)
@@ -167,6 +180,7 @@ parse_cpc_tele <- function(lines, field) {
 }
 
 parse_ym <- function(lines, missing = -99.99) {
+  lines <- decimal_comma(lines)
   num <- num_tokens(lines)
   rows <- Filter(function(v) length(v) >= 3 && !anyNA(v[1:3]) && is_year(v[1]) &&
                    v[2] %in% 1:12, num)
@@ -190,6 +204,7 @@ fwf_ymd <- function(line) {
 }
 
 parse_ymd <- function(lines, missing = -99.99) {
+  lines <- decimal_comma(lines)
   lines <- lines[nzchar(trimws(lines))]
   num <- num_tokens(lines)
   ok_row <- function(v) length(v) >= 4 && !anyNA(v[1:4]) && is_year(v[1]) &&
