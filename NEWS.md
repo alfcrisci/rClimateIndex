@@ -1,3 +1,14 @@
+# rClimateIndex 0.5.0
+
+* `forecast_anomalies()`: statistical forecasts of monthly temperature and
+  precipitation anomalies of the Italian macro-areas for the next 1-3 months,
+  from indices (automatic selection from the lagged correlations or manual),
+  persistence and trend; seasonal training window; leave-one-year-out
+  cross-validation with predictor selection inside each fold; 80% and 95%
+  intervals, tercile probabilities, skill (r, MSSS) and fallback to
+  climatology for models without skill.
+* `index_dashboard()` gains a forecast section (`forecast`, `forecast_args`).
+
 # rClimateIndex 0.4.0
 
 * `index_dashboard()`: self-contained interactive HTML dashboard with monthly

@@ -94,6 +94,29 @@ of 3-4 points each (`italy_areas()`); pass your own table to
 `get_italy_climate(areas = ...)` to change them. The first download takes a
 few minutes (one request per point); data are then cached for 30 days.
 
+## Forecasts of temperature and precipitation anomalies
+
+```r
+tele <- get_indices(c("nao", "ao", "ea", "eawr", "scand", "poleur", "soi",
+                      "nino34", "pdo", "amo", "tna", "dmi", "qbo"), start = 1979)
+fc <- forecast_anomalies(clima, tele)          # automatic predictor selection
+fc
+fc_nao <- forecast_anomalies(clima, tele, predictors = c("nao", "ea"))   # manual
+```
+
+For each area, variable and lead time (1-3 months) a regression of the
+standardized monthly anomaly is fitted on the indices most correlated with
+it (each at its best lag), on persistence and on a trend, using only the
+cases of the same season. Skill (cross-validated correlation and MSSS) and
+uncertainty (80% and 95% intervals, tercile probabilities) come from
+leave-one-year-out cross-validation that repeats the predictor selection in
+every fold; models that do not beat climatology fall back to it.
+`index_dashboard()` shows these forecasts in a dedicated section
+(`forecast = TRUE`, the default).
+
+Statistical monthly forecasts over Italy have modest skill: read the
+probabilities and the skill scores, not only the central value.
+
 ## Citation
 
 Please cite the original data providers (NOAA PSL, CPC, NCEI) and the

@@ -54,7 +54,7 @@ licensed CC BY 4.0; the free API is for non-commercial use.
 }
 \examples{
 \donttest{
-it <- get_italy_climate(start = 1991)
-head(it)
+clima <- get_italy_climate(start = 1991)
+head(clima)
 }
 }

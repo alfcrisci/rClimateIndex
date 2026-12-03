@@ -13,6 +13,10 @@
 #'   \item a table of all values.
 #' }
 #' The number of years, season, lag and method can be changed in the page.
+#' With \code{forecast = TRUE} the page also shows the statistical forecasts
+#' of temperature and precipitation anomalies for the next months computed by
+#' \code{\link{forecast_anomalies}}, with 80\% and 95\% intervals, tercile
+#' probabilities and cross-validated skill.
 #'
 #' @param ids character Index identifiers (see \code{\link{list_indices}}).
 #'   Daily indices are converted to monthly means.
@@ -23,6 +27,10 @@
 #'   Default 1979.
 #' @param file character Output HTML file.
 #' @param title character Page title.
+#' @param forecast logical Add the forecast section. Default \code{TRUE}.
+#' @param forecast_args list Further arguments for
+#'   \code{\link{forecast_anomalies}}, e.g. \code{list(k = 3)} or
+#'   \code{list(predictors = c("nao", "ea"))}.
 #' @param open logical Open the page in the browser. Default
 #'   \code{interactive()}.
 #' @return The path of the HTML file, invisibly.
@@ -37,6 +45,7 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
                             years = 10, climate = NULL, start = 1979,
                             file = "rClimateIndex_dashboard.html",
                             title = "Indici di teleconnessione e clima delle macro-aree italiane",
+                            forecast = TRUE, forecast_args = list(),
                             open = interactive()) {
   tpl_path <- system.file("dashboard", "template.html", package = "rClimateIndex")
   if (!nzchar(tpl_path)) stop("Dashboard template not found in the package.", call. = FALSE)
@@ -60,8 +69,22 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
 
   if (is.null(climate)) climate <- get_italy_climate(start = start)
   check_climate_df(climate)
+  fc <- NULL
+  if (isTRUE(forecast)) {
+    wide <- NULL
+    for (s in idx) {
+      x <- s$data[, c("date", "year", "month", "value")]
+      names(x)[4] <- s$id
+      wide <- if (is.null(wide)) x else merge(wide, x, by = c("date", "year", "month"), all = TRUE)
+    }
+    fc <- tryCatch(do.call(forecast_anomalies, c(list(climate = climate, indices = wide), forecast_args)),
+                   error = function(e) {
+                     warning("Forecast section skipped: ", conditionMessage(e), call. = FALSE)
+                     NULL
+                   })
+  }
   html <- build_dashboard_html(idx, climate, years = years, start = start, title = title,
-                               template = tpl_path)
+                               template = tpl_path, forecast = if (is.null(fc)) NULL else fc$forecast)
   con <- file(file, open = "wb")
   writeLines(enc2utf8(html), con, useBytes = TRUE)
   close(con)
@@ -70,7 +93,7 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
 }
 
 # idx: list of list(id, name, group, source, data = monthly data.frame)
-build_dashboard_html <- function(idx, climate, years, start, title, template) {
+build_dashboard_html <- function(idx, climate, years, start, title, template, forecast = NULL) {
   # climate -----------------------------------------------------------------
   areas_tab <- attr(climate, "areas")
   area_ids <- unique(climate$area)
@@ -128,7 +151,25 @@ build_dashboard_html <- function(idx, climate, years, start, title, template) {
                    if (!is.null(attr(climate, "source"))) attr(climate, "source") else "ERA5 via Open-Meteo",
                    " (Copernicus Climate Change Service / ECMWF). Generato con rClimateIndex ",
                    utils::packageVersion("rClimateIndex"), ".")
+  j_fc <- "null"
+  if (!is.null(forecast) && nrow(forecast)) {
+    f <- forecast
+    items <- vapply(seq_len(nrow(f)), function(i) {
+      json_obj(list(area = json_str(f$area[i]), var = json_str(f$var[i]), lead = as.character(f$lead[i]),
+                    target = json_str(format(f$target[i], "%Y-%m")),
+                    mean = json_sc(f$mean[i], 2), l80 = json_sc(f$lower80[i], 2),
+                    u80 = json_sc(f$upper80[i], 2), l95 = json_sc(f$lower95[i], 2),
+                    u95 = json_sc(f$upper95[i], 2), pb = json_sc(f$p_below[i], 3),
+                    pn = json_sc(f$p_normal[i], 3), pa = json_sc(f$p_above[i], 3),
+                    r_cv = json_sc(f$r_cv[i], 2), msss = json_sc(f$msss[i], 2),
+                    n = as.character(f$n_train[i]), predictors = json_str(f$predictors[i]),
+                    status = json_str(f$status[i])))
+    }, "")
+    j_fc <- json_obj(list(origin = json_str(format(f$origin[1], "%Y-%m")),
+                          items = paste0("[", paste(items, collapse = ","), "]")))
+  }
   json <- json_obj(list(
+    forecast = j_fc,
     title = json_str(title),
     generated = json_str(format(Sys.Date(), "%d/%m/%Y")),
     footer = json_str(footer),
@@ -181,6 +222,10 @@ json_str <- function(x) {
 json_num <- function(v, digits = 3) {
   s <- ifelse(is.na(v), "null", format(round(v, digits), scientific = FALSE, trim = TRUE, drop0trailing = TRUE))
   paste0("[", paste(s, collapse = ","), "]")
+}
+
+json_sc <- function(x, digits = 3) {
+  if (is.na(x)) "null" else format(round(x, digits), scientific = FALSE, trim = TRUE, drop0trailing = TRUE)
 }
 
 json_obj <- function(fields) {

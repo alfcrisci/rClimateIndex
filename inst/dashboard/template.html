@@ -89,6 +89,13 @@ thead th { position: sticky; top: 0; background: var(--surface-1); }
 footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-width: 900px; }
 .hit:hover, .hit:focus { outline: none; }
 .cell-hit:focus { outline: 2px solid var(--text-primary); }
+.fc-block { margin-top: 8px; }
+.fc-block .card-sub { margin-bottom: 2px; }
+.fc-terc { display: grid; grid-template-columns: 58px 1fr; gap: 4px 8px; align-items: center; font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+.fc-bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; gap: 2px; background: var(--surface-1); }
+.fc-bar span { display: block; height: 100%; }
+.fc-bar span:first-child { border-radius: 3px 0 0 3px; } .fc-bar span:last-child { border-radius: 0 3px 3px 0; }
+.fc-clim { font-style: italic; }
 @media (forced-colors: active) { .bar-pos, .bar-neg { forced-color-adjust: none; } }
 </style>
 </head>
@@ -142,6 +149,17 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
   <p class="section-note" id="corr-note"></p>
   <div class="legend" id="corr-legend"></div>
   <div id="corr"></div>
+
+  <section id="fc-section" hidden>
+    <h2>Previsioni delle anomalie a 1–3 mesi</h2>
+    <p class="section-note" id="fc-note"></p>
+    <div class="legend" id="fc-legend"></div>
+    <div id="forecast"></div>
+    <details>
+      <summary>Tabella delle previsioni</summary>
+      <div class="table-wrap" id="fc-table"></div>
+    </details>
+  </section>
 
   <h2>Serie climatiche delle macro-aree</h2>
   <p class="section-note">Anomalie mensili rispetto alla media dei mesi nel periodo mostrato:
@@ -545,7 +563,126 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
   }
   document.getElementById("table-details").addEventListener("toggle", renderTable);
 
-  function renderAll() { renderIndices(); renderCorr(); renderClimate(); renderTable(); }
+  // ---------- section: forecasts ----------
+  function renderForecast() {
+    var F = D.forecast;
+    var sec = document.getElementById("fc-section");
+    if (!F || !F.items || !F.items.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    var om = F.origin.split("-"), originLabel = MESI[+om[1] - 1] + " " + om[0];
+    document.getElementById("fc-note").textContent =
+      "Previsioni statistiche emesse con i dati fino a " + originLabel + ": regressione delle anomalie mensili " +
+      "sugli indici più correlati (con il loro ritardo), sulla persistenza e sul trend. Barra spessa = intervallo all'80%, " +
+      "linea sottile = 95%, punto = valore centrale. La capacità previsionale (r e MSSS) è stimata con validazione " +
+      "incrociata lasciando fuori un anno alla volta; dove il modello non batte la climatologia la previsione è la climatologia.";
+    var lg = document.getElementById("fc-legend"); lg.textContent = "";
+    [["Sotto la norma", "below"], ["Nella norma", "normal"], ["Sopra la norma", "above"]].forEach(function (k) {
+      var sp = document.createElement("span"); sp.className = "key";
+      var sw = document.createElement("span"); sw.className = "swatch";
+      sw.style.background = k[1] === "normal" ? css("--axis") : (k[1] === "below" ? css("--neg") : css("--pos"));
+      sp.appendChild(sw); sp.appendChild(document.createTextNode(k[0] + (k[1] === "normal" ? "" : " (temperatura)")));
+      lg.appendChild(sp);
+    });
+    var nb = document.createElement("span"); nb.className = "key";
+    nb.textContent = "Per la pioggia i colori sono invertiti: blu = più piovoso, rosso = più secco. Terzili rispetto al clima del periodo di addestramento.";
+    lg.appendChild(nb);
+
+    var host = document.getElementById("forecast"); host.textContent = "";
+    var grid = div("grid", host);
+    var ext = {};
+    F.items.forEach(function (it) {
+      var m = Math.max(Math.abs(it.l95), Math.abs(it.u95));
+      ext[it.var] = Math.max(ext[it.var] || 0, isFinite(m) ? m : 0);
+    });
+    D.areas.forEach(function (a) {
+      var card = div("card", grid), head = div("card-head", card), left = div("", head);
+      div("card-title", left, a.label);
+      ["T", "P"].forEach(function (v) {
+        var items = F.items.filter(function (it) { return it.area === a.id && it.var === v; })
+          .sort(function (p, q) { return p.lead - q.lead; });
+        if (!items.length) return;
+        var cli = D.climate.filter(function (c) { return c.area === a.id && c.var === v; })[0];
+        var block = div("fc-block", card);
+        div("card-sub", block, (v === "T" ? "Temperatura" : "Precipitazione") + " — anomalia prevista (" + (cli ? cli.units : "") + ")");
+        fcChart(block, items, ext[v], v, cli ? cli.units : "");
+        var terc = div("fc-terc", block);
+        items.forEach(function (it) {
+          var t = it.target.split("-");
+          div(it.status === "model" ? "" : "fc-clim", terc, MESI[+t[1] - 1] + " " + t[0].slice(2));
+          var bar = div("fc-bar", terc);
+          var parts = [[it.pb, v === "T" ? css("--neg") : css("--pos"), "sotto la norma"],
+                       [it.pn, css("--axis"), "nella norma"],
+                       [it.pa, v === "T" ? css("--pos") : css("--neg"), "sopra la norma"]];
+          parts.forEach(function (p) {
+            var sp = document.createElement("span");
+            sp.style.width = (100 * p[0]).toFixed(1) + "%"; sp.style.background = p[1];
+            sp.addEventListener("pointermove", function (ev) {
+              showTip(ev, Math.round(100 * p[0]) + "%", [p[2] + " · " + MESI[+t[1] - 1] + " " + t[0], tipLine(it)]);
+            });
+            sp.addEventListener("pointerleave", hideTip);
+            bar.appendChild(sp);
+          });
+        });
+      });
+    });
+    renderFcTable();
+  }
+  function tipLine(it) {
+    return it.status === "model"
+      ? "r = " + (it.r_cv == null ? "n.d." : it.r_cv.toFixed(2)) + " · MSSS = " + (it.msss == null ? "n.d." : it.msss.toFixed(2)) + " · predittori: " + it.predictors
+      : "nessuna capacità previsionale: climatologia" + (it.msss == null ? "" : " (MSSS del modello = " + it.msss.toFixed(2) + ")");
+  }
+  function fcChart(container, items, ext, v, units) {
+    var W = Math.max(container.clientWidth, 260), H = 120, m = { l: 34, r: 6, t: 8, b: 20 };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", "aria-label": "Previsione " + v }, container);
+    var step = niceStep(2 * (ext || 1), 3), top = Math.ceil((ext || 1) / step) * step;
+    var y = function (val) { return m.t + (top - val) / (2 * top) * (H - m.t - m.b); };
+    for (var g = -top; g <= top + 1e-9; g += step) {
+      el("line", { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), stroke: Math.abs(g) < 1e-9 ? css("--axis") : css("--grid") }, svg);
+      el("text", { x: m.l - 6, y: y(g) + 3.5, "text-anchor": "end" }, svg).textContent = +g.toFixed(3);
+    }
+    var cw = (W - m.l - m.r) / items.length;
+    items.forEach(function (it, i) {
+      var cx = m.l + cw * (i + 0.5), model = it.status === "model";
+      var col = model ? css("--text-primary") : css("--axis");
+      el("line", { x1: cx, x2: cx, y1: y(it.u95), y2: y(it.l95), stroke: col, "stroke-width": 2, "stroke-linecap": "round", opacity: model ? 0.55 : 0.8 }, svg);
+      el("rect", { x: cx - 9, y: y(it.u80), width: 18, height: Math.max(1, y(it.l80) - y(it.u80)), rx: 4,
+        fill: model ? (it.mean >= 0 ? (v === "T" ? css("--pos") : css("--neg")) : (v === "T" ? css("--neg") : css("--pos"))) : css("--mid"),
+        stroke: model ? "none" : css("--axis"), opacity: model ? 0.45 : 1 }, svg);
+      el("circle", { cx: cx, cy: y(it.mean), r: 5, fill: col, stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+      var t = it.target.split("-");
+      el("text", { x: cx, y: H - 5, "text-anchor": "middle" }, svg).textContent = MESI[+t[1] - 1] + " " + t[0];
+      var hit = el("rect", { x: cx - cw / 2, y: m.t, width: cw, height: H - m.t - m.b, fill: "transparent", tabindex: 0, class: "cell-hit" }, svg);
+      var dg = v === "T" ? 1 : 0;
+      var tf = function (ev) {
+        showTip(ev, fmt(it.mean, dg) + " " + units,
+          [MESI[+t[1] - 1] + " " + t[0] + " (anticipo " + it.lead + (it.lead === 1 ? " mese)" : " mesi)"),
+           "80%: " + fmt(it.l80, dg) + " / " + fmt(it.u80, dg) + " · 95%: " + fmt(it.l95, dg) + " / " + fmt(it.u95, dg),
+           tipLine(it)]);
+      };
+      hit.addEventListener("pointermove", tf);
+      hit.addEventListener("focus", function () { var b = hit.getBoundingClientRect(); tf({ clientX: b.right, clientY: b.top }); });
+      hit.addEventListener("pointerleave", hideTip); hit.addEventListener("blur", hideTip);
+    });
+  }
+  function renderFcTable() {
+    var host = document.getElementById("fc-table"); host.textContent = "";
+    var t = document.createElement("table"), hr = t.createTHead().insertRow();
+    ["Area", "Variabile", "Mese", "Anomalia", "80%", "95%", "Sotto/Norma/Sopra", "r (CV)", "MSSS", "Predittori", "Stato"].forEach(function (h) { th(hr, h); });
+    var tb = t.createTBody(), lab = {};
+    D.areas.forEach(function (a) { lab[a.id] = a.label; });
+    D.forecast.items.forEach(function (it) {
+      var tr = tb.insertRow(), dg = it.var === "T" ? 1 : 0;
+      td(tr, lab[it.area] || it.area); td(tr, it.var === "T" ? "Temperatura" : "Precipitazione"); td(tr, it.target);
+      td(tr, fmt(it.mean, dg)); td(tr, fmt(it.l80, dg) + " / " + fmt(it.u80, dg)); td(tr, fmt(it.l95, dg) + " / " + fmt(it.u95, dg));
+      td(tr, Math.round(100 * it.pb) + " / " + Math.round(100 * it.pn) + " / " + Math.round(100 * it.pa) + " %");
+      td(tr, it.r_cv == null ? "n.d." : it.r_cv.toFixed(2)); td(tr, it.msss == null ? "n.d." : it.msss.toFixed(2));
+      td(tr, it.predictors); td(tr, it.status === "model" ? "modello" : "climatologia");
+    });
+    host.appendChild(t);
+  }
+
+  function renderAll() { renderIndices(); renderCorr(); renderForecast(); renderClimate(); renderTable(); }
 
   document.getElementById("title").textContent = D.title;
   document.getElementById("subtitle").textContent = "Dati fino a " + months[N - 1].label + " · generato il " + D.generated;
