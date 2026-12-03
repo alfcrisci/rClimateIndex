@@ -15,7 +15,16 @@
 #'   \item{cpc_tele}{NOAA CPC table of Northern Hemisphere teleconnection
 #'     indices (\code{tele_index.nh}): year, month and one column per pattern;
 #'     \code{field} selects the pattern (e.g. \code{"EA"}, \code{"SCA"}).}
-#'   \item{ym}{One row per month: year, month, value (CRU NCP).}
+#'   \item{ym}{One row per month: year, month, value (CRU NCP, NCEI AMO);
+#'     \code{field} gives the position of the value on the row when it is not
+#'     the third (e.g. \code{"5"} for the DMI in the NCEI IOD file).}
+#'   \item{cpc_soi}{NOAA CPC SOI file: year and 12 monthly values; the
+#'     standardized section is used when present; numbers may touch
+#'     (\code{"-1.1-999.9"}).}
+#'   \item{kit_qbo}{FU Berlin / KIT QBO file (\code{qbo.dat}): station,
+#'     YYMM and the zonal wind at 70, 50, 40, 30, 20, 15, 10 hPa in 0.1 m/s,
+#'     in fixed width; \code{field} is the level in hPa (default 30); values
+#'     are returned in m/s.}
 #'   \item{ymd}{One row per day: year, month, day, value, separated by spaces
 #'     or tabs, or in fixed width (CRU MOI, SaOI).}
 #'   \item{cpc_daily}{NOAA CPC daily CSV: year, month, day, value.}
@@ -52,7 +61,8 @@
 #' @export
 read_index_file <- function(file = NULL, lines = NULL,
                             format = c("psl", "table12", "cpc_tele", "ym", "ymd",
-                                       "cpc_daily", "bom_rmm", "nmdb", "ncei"),
+                                       "cpc_daily", "bom_rmm", "nmdb", "cpc_soi",
+                                       "kit_qbo", "ncei"),
                             field = NULL, missing = NULL) {
   format <- match.arg(format)
   if (format == "ncei") format <- "table12"
@@ -65,7 +75,10 @@ read_index_file <- function(file = NULL, lines = NULL,
          psl = parse_psl(lines),
          table12 = parse_table12(lines, if (is.null(missing)) 99.99 else missing),
          cpc_tele = parse_cpc_tele(lines, field),
-         ym = parse_ym(lines, if (is.null(missing)) -99.99 else missing),
+         ym = parse_ym(lines, if (is.null(missing)) -99.99 else missing,
+                       col = if (is.null(field)) 3L else as.integer(field)),
+         cpc_soi = parse_cpc_soi(lines, if (is.null(missing)) -999.9 else missing),
+         kit_qbo = parse_kit_qbo(lines, if (is.null(field)) "30" else field),
          ymd = parse_ymd(lines, if (is.null(missing)) -99.99 else missing),
          cpc_daily = parse_cpc_daily(lines),
          bom_rmm = parse_bom_rmm(lines),
@@ -183,15 +196,15 @@ parse_cpc_tele <- function(lines, field) {
   trim_missing_tail(out)
 }
 
-parse_ym <- function(lines, missing = -99.99) {
+parse_ym <- function(lines, missing = -99.99, col = 3L) {
   lines <- decimal_comma(lines)
   num <- num_tokens(lines)
-  rows <- Filter(function(v) length(v) >= 3 && !anyNA(v[1:3]) && is_year(v[1]) &&
+  rows <- Filter(function(v) length(v) >= col && !anyNA(v[c(1, 2, col)]) && is_year(v[1]) &&
                    v[2] %in% 1:12, num)
   if (length(rows) == 0) stop("No year-month-value rows found.", call. = FALSE)
   out <- data.frame(year = vapply(rows, `[`, numeric(1), 1),
                     month = vapply(rows, `[`, numeric(1), 2),
-                    value = vapply(rows, `[`, numeric(1), 3))
+                    value = vapply(rows, `[`, numeric(1), col))
   out$value <- set_missing(out$value, missing)
   out$date <- as.Date(sprintf("%04d-%02d-01", out$year, out$month))
   out <- out[order(out$date), c("date", "year", "month", "value")]
@@ -264,6 +277,48 @@ parse_bom_rmm <- function(lines) {
   out$date <- as.Date(sprintf("%04d-%02d-%02d", out$year, out$month, out$day))
   out <- out[!is.na(out$date),
              c("date", "year", "month", "day", "value", "rmm1", "rmm2", "phase")]
+  rownames(out) <- NULL
+  trim_missing_tail(out)
+}
+
+parse_cpc_soi <- function(lines, missing = -999.9) {
+  # the file holds two tables (anomaly, then standardized): use the
+  # standardized one, i.e. the last table of the file
+  st <- grep("STANDARDIZED", toupper(lines))
+  if (!length(st)) st <- grep("YEAR.*JAN.*DEC", toupper(lines))
+  if (length(st) && max(st) < length(lines)) lines <- lines[(max(st) + 1):length(lines)]
+  rows <- list()
+  for (ln in lines) {
+    if (!grepl("^[[:space:]]*[12][0-9]{3}", ln)) next
+    t <- suppressWarnings(as.numeric(regmatches(ln, gregexpr("-?[0-9]+(\\.[0-9]+)?", ln))[[1]]))
+    if (length(t) < 2 || !is_year(t[1])) next
+    v <- c(t[2:min(13, length(t))], rep(NA_real_, max(0, 13 - length(t))))
+    rows[[length(rows) + 1]] <- c(t[1], v)
+  }
+  if (!length(rows)) stop("No data rows found in the CPC SOI file.", call. = FALSE)
+  out <- wide_to_long(do.call(rbind, rows))
+  out$value[!is.na(out$value) & out$value <= missing + 1e-6] <- NA
+  out <- out[!duplicated(out$date), ]
+  trim_missing_tail(out)
+}
+
+parse_kit_qbo <- function(lines, level = "30") {
+  levels <- c("70", "50", "40", "30", "20", "15", "10")
+  i <- match(as.character(level), levels)
+  if (is.na(i)) stop("QBO level must be one of: ", paste(levels, collapse = ", "), call. = FALSE)
+  lines <- lines[grepl("^[0-9]{5} [0-9]{4}", lines)]
+  if (!length(lines)) stop("No data rows found in the QBO file.", call. = FALSE)
+  yy <- as.integer(substr(lines, 7, 8))
+  mm <- as.integer(substr(lines, 9, 10))
+  # value of level i in columns 12 + 7 (i - 1) ... 16 + 7 (i - 1), in 0.1 m/s
+  a <- 12 + 7 * (i - 1)
+  val <- suppressWarnings(as.numeric(trimws(substr(lines, a, a + 4)))) / 10
+  year <- ifelse(yy >= 53, 1900L + yy, 2000L + yy)
+  out <- data.frame(year = year, month = mm, value = val)
+  out <- out[out$month %in% 1:12, ]
+  out$date <- as.Date(sprintf("%04d-%02d-01", out$year, out$month))
+  out <- out[order(out$date), c("date", "year", "month", "value")]
+  out <- out[!duplicated(out$date), ]
   rownames(out) <- NULL
   trim_missing_tail(out)
 }

@@ -1,5 +1,11 @@
 # rClimateIndex 0.5.0
 
+* Up-to-date sources for indices that had stopped or lagged: `soi` from CPC
+  (new `cpc_soi` parser), `qbo` and new `qbo50` from the FU Berlin / KIT
+  Singapore radiosonde series (new `kit_qbo` parser; the PSL QBO was based on
+  the NCEP/NCAR Reanalysis, discontinued in March 2026), `amo` and `dmi` from
+  NCEI ERSST v5 (`ym` parser gains a column argument through `field`). The
+  old versions remain as `amo_kaplan`, `amo_smooth`, `amo_long`, `dmi_hadisst`.
 * `nao`, `pna`, `eawr`, `wp` and `epo` are now read from the CPC
   teleconnection table, updated earlier than the PSL copies.
 * `forecast_anomalies()`: predictors are chosen by their correlation with the

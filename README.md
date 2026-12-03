@@ -27,12 +27,12 @@ list_indices()
 
 | group      | indices |
 |------------|---------|
-| atmosphere | `nao`, `nao_jones`, `ao`, `aao`, `pna`, `ea`, `eawr`, `scand`, `poleur`, `tnh`, `wp`, `epo`, `np`, `qbo` |
+| atmosphere | `nao`, `nao_jones`, `ao`, `aao`, `pna`, `ea`, `eawr`, `scand`, `poleur`, `tnh`, `wp`, `epo`, `np`, `qbo`, `qbo50` |
 | ENSO       | `soi`, `nino12`, `nino3`, `nino34`, `nino4`, `oni`, `mei`, `best`, `tni` |
 | Pacific    | `pdo`, `tpi` |
-| Atlantic   | `amo`, `amo_smooth`, `amo_long`, `amm`, `tna`, `tsa`, `whwp` |
+| Atlantic   | `amo` (ERSST v5, NCEI), `amm`, `tna`, `tsa`, `whwp`; `amo_kaplan`, `amo_smooth`, `amo_long` (PSL, stopped in 2023) |
 | Mediterranean | `ncp` (1948-2005); daily `moi1_daily`, `saoi_daily` |
-| Indian     | `dmi` (Indian Ocean Dipole) |
+| Indian     | `dmi` (Indian Ocean Dipole, ERSST v5, NCEI), `dmi_hadisst` (PSL) |
 | tropical   | `mjo_daily` (Madden-Julian Oscillation RMM; `value` = amplitude, plus `rmm1`, `rmm2`, `phase`) |
 | cosmic rays | `cosmic_oulu_daily` (Oulu neutron monitor, since 1964), `cosmic_rome_daily` (Rome); from NMDB |
 | global     | `solar`, `gmsst` |

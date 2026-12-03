@@ -74,10 +74,15 @@ Alcune avvertenze sul catalogo:
   realtà l'East Atlantic/Western Russia ed è `eawr`;
 * `tnh` è definito solo nei mesi in cui è un modo dominante: negli altri mesi
   vale `NA`;
-* gli indici escono con ritardi diversi: le tabelle del CPC sono aggiornate
-  ogni mese, alcune copie del PSL (SOI, QBO, DMI) arrivano con alcuni mesi di
-  ritardo e l'AMO non standardizzato del PSL si ferma al 2023; nelle
-  previsioni un indice non aggiornato viene usato solo con ritardi maggiori;
+* gli indici escono con ritardi diversi. Per avere serie aggiornate il
+  pacchetto usa le fonti che le calcolano direttamente: SOI dal CPC, QBO dalle
+  radiosonde di Singapore (serie FU Berlin, ora al KIT: `qbo` a 30 hPa,
+  `qbo50` a 50 hPa, vento in m/s), AMO e DMI dall'NCEI su ERSST v5. Le vecchie
+  versioni restano come `amo_kaplan`, `amo_smooth`, `amo_long` (ferme a
+  gennaio 2023, perché il dataset Kaplan non è più aggiornato) e
+  `dmi_hadisst`. L'AMO dell'NCEI è l'anomalia di temperatura del Nord
+  Atlantico (0-60N) non depurata dal trend: nelle previsioni la scelta dei
+  predittori al netto del trend ne tiene conto;
 * i file mediterranei del CRU non sono aggiornati con regolarità (MOI fino al
   2022, SaOI fino al 2023, NCP fino al 2005); il CRU pubblica il MOI solo
   giornaliero perché il valore mensile si può calcolare in modi diversi.

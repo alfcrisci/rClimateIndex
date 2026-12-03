@@ -140,3 +140,41 @@ test_that("live: NMDB Oulu neutron monitor", {
   expect_true(all(x$value > 0, na.rm = TRUE))
   expect_true(min(x$date) <= as.Date("1970-01-01"))
 })
+
+test_that("CPC SOI: standardized table, touching missing values", {
+  x <- read_index_file(fx("sample_cpc_soi.txt"), format = "cpc_soi")
+  expect_equal(x$value[1], 1.5)                         # standardized, not anomaly
+  expect_equal(format(max(x$date), "%Y-%m"), "2026-11")  # Dec 2026 and 2027 missing
+  expect_equal(x$value[x$date == as.Date("2026-11-01")], -0.7)
+  # without the "STANDARDIZED" header the last table is used
+  l <- readLines(fx("sample_cpc_soi.txt"))
+  l <- l[!grepl("STANDARDIZED", l)]
+  expect_equal(read_index_file(lines = l, format = "cpc_soi")$value[1], 1.5)
+})
+
+test_that("KIT QBO fixed-width file", {
+  q30 <- read_index_file(fx("sample_kit_qbo.dat"), format = "kit_qbo", field = "30")
+  expect_equal(q30$value, c(22, 7, 14, 12.7))
+  expect_equal(format(q30$date, "%Y-%m"), c("1953-01", "1953-07", "2026-10", "2026-11"))
+  q10 <- read_index_file(fx("sample_kit_qbo.dat"), format = "kit_qbo", field = "10")
+  expect_true(is.na(q10$value[1]))
+  expect_equal(q10$value[4], -19.6)
+  expect_error(read_index_file(fx("sample_kit_qbo.dat"), format = "kit_qbo", field = "99"), "level")
+})
+
+test_that("NCEI IOD: DMI is the fifth column", {
+  d <- read_index_file(fx("sample_ncei_iod.dat"), format = "ym", field = "5")
+  expect_equal(d$value, c(0.55, 0.29, 0.64))
+  w <- read_index_file(fx("sample_ncei_iod.dat"), format = "ym")
+  expect_equal(w$value[1], -0.61)
+})
+
+test_that("live: updated SOI, QBO, AMO, DMI", {
+  for (id in c("soi", "amo", "dmi")) {
+    host <- if (id == "soi") "www.cpc.ncep.noaa.gov" else "www.ncei.noaa.gov"
+    x <- live_check(id, host)
+    expect_true(max(x$date) >= Sys.Date() - 200, info = id)
+  }
+  q <- live_check("qbo", "www.atmohub.kit.edu", max_abs = 60)
+  expect_true(max(q$date) >= Sys.Date() - 200)
+})
