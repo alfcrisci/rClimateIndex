@@ -74,6 +74,10 @@ Alcune avvertenze sul catalogo:
   realtà l'East Atlantic/Western Russia ed è `eawr`;
 * `tnh` è definito solo nei mesi in cui è un modo dominante: negli altri mesi
   vale `NA`;
+* gli indici escono con ritardi diversi: le tabelle del CPC sono aggiornate
+  ogni mese, alcune copie del PSL (SOI, QBO, DMI) arrivano con alcuni mesi di
+  ritardo e l'AMO non standardizzato del PSL si ferma al 2023; nelle
+  previsioni un indice non aggiornato viene usato solo con ritardi maggiori;
 * i file mediterranei del CRU non sono aggiornati con regolarità (MOI fino al
   2022, SaOI fino al 2023, NCP fino al 2005); il CRU pubblica il MOI solo
   giornaliero perché il valore mensile si può calcolare in modi diversi.
@@ -282,7 +286,10 @@ variabile e anticipo: con 5 aree, 2 variabili e 3 anticipi sono 30 modelli.
    * `predictors = "auto"` (default): per ogni modello si tengono i `k = 2`
      indici più correlati con la serie da prevedere, ciascuno con il suo
      ritardo migliore: in pratica le celle più forti della matrice di
-     correlazione con ritardo. Più persistenza e trend.
+     correlazione con ritardo. La correlazione è calcolata al netto del trend,
+     così non vengono preferiti indici che hanno in comune con la serie solo il
+     riscaldamento di lungo periodo (per esempio le temperature dell'Atlantico
+     tropicale). Più persistenza e trend.
    * `predictors = c("nao", "ea")`: indici scelti a mano, per tutte le
      serie; `predictors = list(T = "eawr", P = c("nao", "ea"))`: indici
      diversi per temperatura e precipitazione.
@@ -309,8 +316,9 @@ con `origin` (di default l'ultimo mese con dati), gli anticipi con `leads`.
 
 `fc$forecast` ha una riga per area, variabile e anticipo con:
 
-* `mean`: anomalia prevista (°C o mm rispetto al clima del periodo di
-  addestramento);
+* `mean`: anomalia prevista, cioè il valore atteso (°C o mm rispetto al clima
+  del periodo di addestramento); per la pioggia la distribuzione è asimmetrica,
+  quindi il valore atteso non sta al centro dell'intervallo;
 * `lower80`, `upper80`, `lower95`, `upper95`: intervalli;
 * `p_below`, `p_normal`, `p_above`: probabilità dei tre terzili;
 * `r_cv`, `msss`: capacità previsionale in validazione incrociata;

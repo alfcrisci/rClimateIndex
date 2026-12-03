@@ -1,5 +1,12 @@
 # rClimateIndex 0.5.0
 
+* `nao`, `pna`, `eawr`, `wp` and `epo` are now read from the CPC
+  teleconnection table, updated earlier than the PSL copies.
+* `forecast_anomalies()`: predictors are chosen by their correlation with the
+  target net of the trend (indices sharing only the warming trend are no
+  longer preferred); the central value is the expected anomaly (for
+  precipitation, the mean of the back-transformed distribution, so that
+  climatology gives 0 mm).
 * Cosmic rays: daily count rates of the Oulu (`cosmic_oulu_daily`, since 1964)
   and Rome (`cosmic_rome_daily`) neutron monitors from NMDB, new `nmdb`
   parser; included in the dashboard and usable as forecast predictors.

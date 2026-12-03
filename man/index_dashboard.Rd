@@ -6,7 +6,7 @@
 \usage{
 index_dashboard(
   ids = c("nao", "ao", "ea", "eawr", "scand", "poleur", "soi", "nino34", "pdo", "amo",
-    "tna", "dmi", "qbo"),
+    "tna", "dmi", "qbo", "cosmic_oulu_daily"),
   years = 10,
   climate = NULL,
   start = 1979,

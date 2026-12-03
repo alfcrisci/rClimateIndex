@@ -42,18 +42,18 @@ cru <- function(file) paste0("https://crudata.uea.ac.uk/cru/data/moi/", file)
 
 index_catalog <- function() {
   rbind(
-    ix("nao", "North Atlantic Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("nao.data")),
+    ix("nao", "North Atlantic Oscillation", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "NAO"),
     ix("nao_jones", "North Atlantic Oscillation (Jones, Gibraltar-Iceland)", "atmosphere", "monthly", "CRU", "psl", psl("jonesnao.data")),
     ix("ao", "Arctic Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("ao.data")),
     ix("aao", "Antarctic Oscillation (Southern Annular Mode)", "atmosphere", "monthly", "NOAA CPC", "psl", psl("aao.data")),
-    ix("pna", "Pacific North American pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("pna.data")),
+    ix("pna", "Pacific North American pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "PNA"),
     ix("ea", "East Atlantic pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "EA"),
-    ix("eawr", "East Atlantic / Western Russia pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("ea.data")),
+    ix("eawr", "East Atlantic / Western Russia pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "EA/WR"),
     ix("scand", "Scandinavia pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "SCA"),
     ix("poleur", "Polar / Eurasia pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "POL"),
     ix("tnh", "Tropical / Northern Hemisphere pattern (defined only in some months)", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "TNH"),
-    ix("wp", "West Pacific pattern", "atmosphere", "monthly", "NOAA CPC", "psl", psl("wp.data")),
-    ix("epo", "East Pacific / North Pacific Oscillation", "atmosphere", "monthly", "NOAA CPC", "psl", psl("epo.data")),
+    ix("wp", "West Pacific pattern", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "WP"),
+    ix("epo", "East Pacific / North Pacific Oscillation", "atmosphere", "monthly", "NOAA CPC", "cpc_tele", cpc_tele, field = "EP/NP"),
     ix("np", "North Pacific pattern (SLP 30N-65N, 160E-140W)", "atmosphere", "monthly", "NCAR", "psl", psl("np.data")),
     ix("qbo", "Quasi-Biennial Oscillation (30 hPa zonal wind)", "atmosphere", "monthly", "NOAA PSL", "psl", psl("qbo.data")),
     ix("soi", "Southern Oscillation Index", "enso", "monthly", "NOAA CPC", "psl", psl("soi.data")),

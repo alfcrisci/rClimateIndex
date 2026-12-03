@@ -7,7 +7,8 @@
 read_index_file(
   file = NULL,
   lines = NULL,
-  format = c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm", "ncei"),
+  format = c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm", "nmdb",
+    "ncei"),
   field = NULL,
   missing = NULL
 )
@@ -56,6 +57,9 @@ downloaded.
   \item{ymd}{One row per day: year, month, day, value, separated by spaces
     or tabs, or in fixed width (CRU MOI, SaOI).}
   \item{cpc_daily}{NOAA CPC daily CSV: year, month, day, value.}
+  \item{nmdb}{Neutron Monitor Database (NEST) ASCII output: a timestamp
+    (\code{YYYY-MM-DD hh:mm:ss}) followed by the count rate; header lines
+    and \code{null} values are skipped.}
   \item{bom_rmm}{Australian Bureau of Meteorology MJO RMM file: year,
     month, day, RMM1, RMM2, phase, amplitude.}
 }

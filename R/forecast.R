@@ -15,7 +15,10 @@
 #'     trend;
 #'   \item \code{predictors = "auto"} keeps, for each target, the \code{k}
 #'     indices (each at its best lag) most correlated with the target, i.e.
-#'     the strongest cells of the lagged correlation matrix; a character
+#'     the strongest cells of the lagged correlation matrix (with
+#'     \code{trend = TRUE} the correlation is computed net of the trend, so
+#'     that indices sharing only the long-term warming with the target are
+#'     not preferred); a character
 #'     vector of index names fixes the predictors instead;
 #'   \item only cases whose target month lies within \code{window} months of
 #'     the forecast target month are used, so relationships are seasonal;
@@ -54,7 +57,8 @@
 #' @return An object of class \code{"climate_forecast"}: a list with
 #'   \code{forecast} (one row per area, variable and lead: \code{mean},
 #'   \code{lower80}, \code{upper80}, \code{lower95}, \code{upper95} as
-#'   anomalies in degrees C or mm, \code{p_below}, \code{p_normal},
+#'   anomalies in degrees C or mm (\code{mean} is the expected anomaly; the
+#'   intervals are quantiles, so for precipitation they are not symmetric), \code{p_below}, \code{p_normal},
 #'   \code{p_above} tercile probabilities, \code{r_cv}, \code{msss},
 #'   \code{n_train}, \code{predictors}, \code{status}), \code{cv} (the
 #'   cross-validated predictions) and \code{settings}.
@@ -120,13 +124,20 @@ forecast_anomalies <- function(climate, indices, leads = 1:3, predictors = "auto
           raw_q <- if (v == "T") x else pmax(x, 0)^2
           raw_q - mean_raw[[as.character(target_m)]]
         }
+        # central value: expected anomaly (for precipitation the mean of the
+        # back-transformed distribution, E[X^2] = m^2 + s^2, not its median)
+        expected <- function(mz, sz) {
+          if (v == "T") return(mz * st$sd[target_m])
+          m <- st$mu[target_m] + mz * st$sd[target_m]; s <- sz * st$sd[target_m]
+          m^2 + s^2 - mean_raw[[as.character(target_m)]]
+        }
         thr <- stats::qnorm(1 / 3)
         rows[[length(rows) + 1]] <- data.frame(
           area = a, area_label = ca$area_label[1], var = v,
           var_label = if (v == "T") "Temperatura" else "Precipitazione",
           units = if (v == "T") "\u00b0C" else "mm",
           lead = h, origin = origin, target = tdate(target_t),
-          mean = round(to_units(mu_z), 2),
+          mean = round(expected(mu_z, sd_z), 2),
           lower80 = round(to_units(mu_z - 1.2816 * sd_z), 2),
           upper80 = round(to_units(mu_z + 1.2816 * sd_z), 2),
           lower95 = round(to_units(mu_z - 1.96 * sd_z), 2),
@@ -234,19 +245,30 @@ fit_one_target <- function(z_at, iz_at, pred, tt, h, lags, window, persistence, 
   if (!length(groups) && !length(forced)) return(empty)
 
   kk <- if (pred$auto) k else length(groups)
+  # |correlation| between a candidate and the target; with trend = TRUE it is
+  # the partial correlation net of the trend, so that indices sharing only the
+  # long-term trend with the target (e.g. warming SST indices) are not chosen
+  score_of <- function(dd, cn) {
+    ok <- !is.na(dd[[cn]]) & !is.na(dd$y)
+    if (sum(ok) < 10) return(NA_real_)
+    x <- dd[[cn]][ok]; yy <- dd$y[ok]
+    if (trend) {
+      tr <- dd$trend[ok]
+      x <- stats::resid(stats::lm.fit(cbind(1, tr), x))
+      yy <- stats::resid(stats::lm.fit(cbind(1, tr), yy))
+    }
+    if (stats::sd(x) == 0 || stats::sd(yy) == 0) return(NA_real_)
+    abs(stats::cor(x, yy))
+  }
   select <- function(dd) {
     best <- vapply(groups, function(cols) {
-      r <- vapply(cols, function(cn) {
-        ok <- !is.na(dd[[cn]]) & !is.na(dd$y)
-        if (sum(ok) < 10) return(NA_real_)
-        abs(stats::cor(dd[[cn]][ok], dd$y[ok]))
-      }, numeric(1))
+      r <- vapply(cols, function(cn) score_of(dd, cn), numeric(1))
       if (all(is.na(r))) return(NA_character_)
       cols[which.max(r)]
     }, character(1))
     score <- vapply(seq_along(best), function(i) {
       cn <- best[i]; if (is.na(cn)) return(NA_real_)
-      ok <- !is.na(dd[[cn]]) & !is.na(dd$y); abs(stats::cor(dd[[cn]][ok], dd$y[ok]))
+      score_of(dd, cn)
     }, numeric(1))
     best <- best[!is.na(best)]; score <- score[!is.na(score)]
     if (!length(best)) return(forced)

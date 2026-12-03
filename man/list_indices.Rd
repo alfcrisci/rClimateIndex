@@ -13,7 +13,7 @@ list_indices(frequency = NULL, group = NULL)
 \item{group}{character Optional filter on the index group, one of
 \code{"atmosphere"}, \code{"enso"}, \code{"pacific"}, \code{"atlantic"},
 \code{"mediterranean"}, \code{"indian"}, \code{"tropical"},
-\code{"global"}.}
+\code{"cosmic"}, \code{"global"}.}
 }
 \value{
 A data.frame with columns \code{id}, \code{name}, \code{group},

@@ -2,12 +2,12 @@
 % Please edit documentation in R/get_index.R
 \name{get_indices}
 \alias{get_indices}
-\title{Download several monthly indices in one table}
+\title{Download several indices in one monthly table}
 \usage{
 get_indices(ids, ...)
 }
 \arguments{
-\item{ids}{character Vector of monthly index identifiers.}
+\item{ids}{character Vector of index identifiers.}
 
 \item{...}{Further arguments passed to \code{\link{get_index}}.}
 }
@@ -16,7 +16,8 @@ A wide data.frame with \code{date}, \code{year}, \code{month} and
   one column per index.
 }
 \description{
-Download several monthly indices in one table
+Daily indices are converted to monthly means with
+\code{\link{monthly_from_daily}}.
 }
 \examples{
 \donttest{

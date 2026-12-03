@@ -11,7 +11,7 @@ get_italy_climate(
   model = "era5",
   cache = TRUE,
   max_age = 30,
-  pause = 2,
+  pause = 30,
   quiet = FALSE
 )
 }
@@ -31,7 +31,11 @@ alternative.}
 
 \item{max_age}{numeric Maximum age of cached files in days. Default 30.}
 
-\item{pause}{numeric Seconds to wait between requests. Default 2.}
+\item{pause}{numeric Seconds to wait between requests. Default 30: the
+free Open-Meteo API weights long requests as many calls (a daily series
+since 1979 with two variables counts as a few hundred), with a limit of
+600 calls per minute, 5000 per hour and 10000 per day, so about two
+points per minute can be downloaded. Cached points are not requested again.}
 
 \item{quiet}{logical Suppress progress messages. Default \code{FALSE}.}
 }

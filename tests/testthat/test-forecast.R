@@ -6,7 +6,8 @@ make_synthetic <- function(seed = 5) {
   ar1 <- function(phi) { x <- numeric(n); for (i in 2:n) x[i] <- phi * x[i - 1] + stats::rnorm(1); x }
   nao <- ar1(0.3); ea <- ar1(0.5)
   junk <- replicate(4, stats::rnorm(n))
-  indices <- data.frame(date = dates, year = yr, month = mo, nao = nao, ea = ea,
+  sst <- 0.08 * (yr - 1979) + stats::rnorm(n, 0, 0.6)   # trending index, no teleconnection
+  indices <- data.frame(date = dates, year = yr, month = mo, nao = nao, ea = ea, sst = sst,
                         j1 = junk[, 1], j2 = junk[, 2], j3 = junk[, 3], j4 = junk[, 4])
   lag <- function(x, k) c(rep(0, k), x[seq_len(n - k)])
   clim <- do.call(rbind, lapply(c("NO", "IS"), function(a) {
@@ -43,6 +44,8 @@ test_that("the known predictors are found with skill", {
   expect_equal(t1$status, "model")
   expect_gt(t1$msss, 0.1)
   expect_match(t1$predictors, "EA")
+  # the trending index shares only the trend with temperature: not selected
+  expect_false(any(grepl("SST", f$predictors[f$var == "T" & f$lead == 1])))
   p2 <- f[f$area == "NO" & f$var == "P" & f$lead == 2, ]   # December: NAO of October
   expect_match(p2$predictors, "NAO \\(rit\\. 2\\)")
   # precipitation forecasts in mm can't imply negative rainfall beyond climatology
@@ -51,11 +54,14 @@ test_that("the known predictors are found with skill", {
 
 test_that("models without skill fall back to climatology", {
   s <- make_synthetic()
-  s$indices[, c("nao", "ea")] <- NULL                       # only noise left
+  s$indices[, c("nao", "ea", "sst")] <- NULL                # only noise left
   f <- forecast_anomalies(s$climate, s$indices, trend = FALSE, persistence = FALSE)$forecast
   clim <- f$status == "climatology"
   expect_true(mean(clim) > 0.5)
   expect_true(all(abs(f$p_below[clim] - 1 / 3) < 0.01))
+  # climatology means a zero expected anomaly, also for precipitation in mm
+  expect_true(all(abs(f$mean[clim & f$var == "P"]) < 1.5))
+  expect_true(all(abs(f$mean[clim & f$var == "T"]) < 1e-6))
   f2 <- forecast_anomalies(s$climate, s$indices, trend = FALSE, persistence = FALSE,
                            fallback = FALSE)$forecast
   expect_true(all(f2$status == "model"))
