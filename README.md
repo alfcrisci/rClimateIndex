@@ -11,8 +11,12 @@ The original scripts and data are kept in [`legacy/`](legacy).
 
 ```r
 # install.packages("remotes")
-remotes::install_github("alfcrisci/rClimateIndex")
+remotes::install_github("alfcrisci/rClimateIndex", build_vignettes = TRUE)
 ```
+
+A complete guide in Italian (indices, preparation, correlations, Italian
+climate, forecasts and how to read them, dashboard, common problems) is in the
+vignette: `vignette("rClimateIndex")`.
 
 ## Available indices
 

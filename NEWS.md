@@ -1,5 +1,7 @@
 # rClimateIndex 0.5.0
 
+* New vignette (in Italian) `vignette("rClimateIndex")` documenting the whole
+  package, including how to read the forecasts.
 * `forecast_anomalies()`: statistical forecasts of monthly temperature and
   precipitation anomalies of the Italian macro-areas for the next 1-3 months,
   from indices (automatic selection from the lagged correlations or manual),

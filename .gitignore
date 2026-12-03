@@ -5,3 +5,6 @@
 *.Rproj
 *.tar.gz
 *.Rcheck/
+/doc/
+/Meta/
+vignettes/*.html

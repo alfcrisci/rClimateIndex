@@ -1,0 +1,436 @@
+---
+title: "rClimateIndex: indici di teleconnessione, clima italiano e previsioni a 1-3 mesi"
+author: "Alfonso Crisci"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{rClimateIndex: guida completa}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+`rClimateIndex` scarica i principali indici climatici e di teleconnessione,
+li prepara per l'analisi, li confronta con temperatura e precipitazione di
+cinque macro-aree italiane, costruisce previsioni statistiche delle anomalie
+per i 1-3 mesi successivi e raccoglie tutto in una dashboard HTML interattiva.
+
+I blocchi di codice che scaricano dati da internet sono mostrati ma non
+eseguiti durante la compilazione della vignetta; quelli che usano solo dati
+locali o sintetici sono eseguiti.
+
+# 1. Installazione
+
+```{r}
+# install.packages("remotes")
+remotes::install_github("alfcrisci/rClimateIndex")
+library(rClimateIndex)
+```
+
+Il pacchetto dipende solo da R di base (`stats`, `utils`, `graphics`,
+`tools`). `curl` e `jsonlite` servono solo per alcuni test, `knitr` e
+`rmarkdown` per questa vignetta.
+
+# 2. Il catalogo degli indici
+
+```{r catalog, eval = TRUE}
+library(rClimateIndex)
+cat_df <- list_indices()
+nrow(cat_df)
+table(cat_df$group, cat_df$frequency)
+```
+
+```{r catalog-table, eval = TRUE}
+knitr::kable(cat_df[, c("id", "name", "group", "frequency", "source")])
+```
+
+Gli indici sono divisi in gruppi:
+
+* **atmosfera**: NAO (CPC e Jones), AO, AAO, PNA, East Atlantic (`ea`),
+  East Atlantic/Western Russia (`eawr`), Scandinavia (`scand`),
+  Polar/Eurasia (`poleur`), TNH, WP, EP/NP, NP, QBO;
+* **ENSO**: SOI, regioni Niño (1+2, 3, 3.4, 4), ONI, MEI v2, BEST, TNI;
+* **Pacifico**: PDO, TPI;
+* **Atlantico**: AMO (tre versioni), AMM, TNA, TSA, WHWP;
+* **Mediterraneo**: NCP (1948-2005), MOI Algeri-Il Cairo e SaOI giornalieri;
+* **Oceano Indiano**: DMI (Indian Ocean Dipole);
+* **tropici**: MJO (RMM) giornaliera;
+* **globali**: flusso solare a 10.7 cm, temperatura media globale;
+* **giornalieri**: AO, NAO, PNA, AAO del CPC, oltre a MOI, SaOI e MJO.
+
+Le fonti sono NOAA (Physical Sciences Laboratory, Climate Prediction Center,
+National Centers for Environmental Information), il Climatic Research Unit
+dell'University of East Anglia e il Bureau of Meteorology australiano.
+
+Alcune avvertenze sul catalogo:
+
+* `ea` è il vero East Atlantic del CPC; l'indice che il PSL chiama "EA" è in
+  realtà l'East Atlantic/Western Russia ed è `eawr`;
+* `tnh` è definito solo nei mesi in cui è un modo dominante: negli altri mesi
+  vale `NA`;
+* i file mediterranei del CRU non sono aggiornati con regolarità (MOI fino al
+  2022, SaOI fino al 2023, NCP fino al 2005); il CRU pubblica il MOI solo
+  giornaliero perché il valore mensile si può calcolare in modi diversi.
+
+# 3. Scaricare gli indici
+
+```{r}
+nao <- get_index("nao", start = 1950)
+head(nao)
+attr(nao, "source"); attr(nao, "url")
+plot_index(nao)
+```
+
+`get_index()` restituisce un data.frame con `date`, `year`, `month` (e
+`day` per gli indici giornalieri) e `value`, con la fonte e l'indirizzo
+negli attributi. Più indici mensili in una tabella sola:
+
+```{r}
+tele <- get_indices(c("nao", "ao", "ea", "eawr", "scand", "soi", "nino34"),
+                    start = 1979)
+head(tele)
+```
+
+La MJO ha, oltre a `value` (l'ampiezza), le colonne `rmm1`, `rmm2` e `phase`:
+
+```{r}
+mjo <- get_index("mjo_daily")
+table(mjo$phase)
+```
+
+**Cache.** I file scaricati restano in `tools::R_user_dir("rClimateIndex",
+"cache")` e vengono riscaricati quando hanno più di `max_age` giorni (7 di
+default). `index_cache()` mostra la cartella e `index_cache(clear = TRUE)` la
+svuota; `options(rClimateIndex.cache = "percorso")` la sposta.
+
+**File già scaricati.** `read_index_file()` legge i formati usati dai
+fornitori: `psl` (tabelle PSL), `table12` (anno + 12 mesi, anche con virgola
+decimale), `cpc_tele` (tabella delle teleconnessioni CPC), `ym`, `ymd`
+(anche a larghezza fissa), `cpc_daily` e `bom_rmm`.
+
+```{r read, eval = TRUE}
+txt <- c(" 2000 2001",
+         " 2000  0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2",
+         " 2001  1.3 1.4 -99.90 -99.90 -99.90 -99.90 -99.90 -99.90 -99.90 -99.90 -99.90 -99.90",
+         "  -99.90",
+         "  Indice di esempio")
+x <- read_index_file(lines = txt, format = "psl")
+tail(x, 3)
+attr(x, "notes")
+```
+
+I mesi finali ancora mancanti vengono tolti; il codice del valore mancante è
+riconosciuto dal file.
+
+# 4. Preparare gli indici
+
+Per gli esempi di questa sezione usiamo una serie sintetica, così il codice
+gira senza internet.
+
+```{r synth, eval = TRUE}
+set.seed(1)
+d <- data.frame(date = seq(as.Date("1991-01-01"), by = "month", length.out = 360))
+d$year <- as.numeric(format(d$date, "%Y"))
+d$month <- as.numeric(format(d$date, "%m"))
+d$value <- as.numeric(stats::arima.sim(list(ar = 0.5), 360))
+```
+
+**Medie stagionali.** Le stagioni si indicano con le iniziali dei mesi
+(`"DJF"`, `"MAM"`, `"JJA"`, `"SON"`, `"NDJFM"`, ...) o con un vettore di
+mesi. Le stagioni a cavallo d'anno prendono l'anno dell'ultimo mese: il DJF
+2010 va da dicembre 2009 a febbraio 2010. Con `complete = TRUE` (default)
+una stagione con mesi mancanti vale `NA`.
+
+```{r seasonal, eval = TRUE}
+head(seasonal_index(d, "DJF"))
+head(seasonal_index(d, c(10, 11, 12, 1, 2, 3)))
+```
+
+**Anomalie mensili.** `index_anomaly()` toglie la climatologia di ciascun
+mese calcolata su un periodo di riferimento e, con `standardize = TRUE`,
+divide per la deviazione standard.
+
+```{r anomaly, eval = TRUE}
+a <- index_anomaly(d, ref = c(1991, 2020), standardize = TRUE)
+round(tapply(a$value, a$month, sd), 2)
+```
+
+**Da giornaliero a mensile.** `monthly_from_daily()` calcola la media
+mensile richiedendo almeno `min_days` giorni validi (20 di default).
+
+```{r}
+nao_m <- monthly_from_daily(get_index("nao_daily"))
+moi_m <- monthly_from_daily(get_index("moi1_daily"))
+```
+
+# 5. Correlazioni tra una serie locale e gli indici
+
+`teleconnection_cor()` correla una serie mensile locale (per esempio la
+pioggia di una stazione) con uno o più indici, con l'indice in anticipo di
+0, 1, ... mesi. Prima toglie il ciclo stagionale da entrambe le serie, per
+non trovare correlazioni dovute solo alle stagioni; con `months` si limita
+il calcolo a una stagione.
+
+```{r cor, eval = TRUE}
+set.seed(42)
+idx <- d[, c("date", "year", "month")]
+idx$nao <- rnorm(360)
+y <- data.frame(date = d$date,
+                value = 0.8 * c(0, 0, idx$nao[1:358]) + rnorm(360, 0, 0.5))
+teleconnection_cor(y, idx, lags = 0:4)
+```
+
+La correlazione più forte compare al ritardo 2, quello inserito nella serie
+sintetica. I valori mensili sono autocorrelati: i p-value vanno letti come
+indicativi.
+
+# 6. Temperatura e precipitazione delle macro-aree italiane
+
+## Aree e punti
+
+Le aree sono le cinque macro-aree ISTAT. Ognuna è la media di 3-4 punti
+(capoluoghi e grandi città in pianura o sulla costa):
+
+```{r areas, eval = TRUE}
+knitr::kable(italy_areas())
+```
+
+Per usare altri punti o altre aree basta passare una tabella con le stesse
+colonne a `get_italy_climate(areas = ...)`.
+
+## Dati ERA5 tramite Open-Meteo
+
+```{r}
+clima <- get_italy_climate(start = 1979)
+head(clima)
+```
+
+`get_italy_climate()` scarica temperatura media a 2 m e precipitazione
+giornaliere dalla rianalisi ERA5 tramite l'API storica di Open-Meteo, un punto
+alla volta. Poi calcola, per ogni area, la temperatura media e la
+precipitazione totale di ogni mese, mediate sui punti. Restituisce solo mesi
+completi: la precipitazione mensile richiede tutti i giorni, la temperatura
+ammette al massimo 3 giorni mancanti.
+
+* **Modello**: `model = "era5"` (0,25°, dal 1940) di default;
+  `"era5_land"` (0,1°, dal 1950) è l'alternativa.
+* **Ritardo**: ERA5 esce con circa 5 giorni di ritardo; di default i dati
+  arrivano fino a 7 giorni fa.
+* **Limiti del piano gratuito**: Open-Meteo conta le richieste lunghe come più
+  chiamate (una serie giornaliera dal 1979 con due variabili pesa qualche
+  centinaio di chiamate), con un limite di 600 chiamate al minuto, 5000
+  all'ora e 10000 al giorno. Per questo tra un punto e l'altro si aspettano 30
+  secondi (`pause`) e il primo download dei 18 punti dura circa 10 minuti. Se
+  una richiesta viene rifiutata il pacchetto aspetta 65 secondi e riprova fino
+  a tre volte.
+* **Cache**: ogni punto resta in cache per 30 giorni (`max_age`); se il
+  download si interrompe basta rilanciarlo e riparte dai punti mancanti.
+* **Licenza**: i dati Open-Meteo sono distribuiti con licenza CC BY 4.0; l'API
+  gratuita è per uso non commerciale. ERA5 è prodotto dal Copernicus Climate
+  Change Service (ECMWF).
+
+**Attenzione al nome della variabile.** Non chiamare `it` il risultato:
+`testthat` esporta una funzione `it()`, e se l'oggetto non esiste R passa
+quella funzione a `index_dashboard()`. Negli esempi usiamo `clima`.
+
+# 7. Previsioni delle anomalie a 1-3 mesi
+
+```{r}
+tele <- get_indices(c("nao", "ao", "ea", "eawr", "scand", "poleur", "soi",
+                      "nino34", "pdo", "amo", "tna", "dmi", "qbo"), start = 1979)
+fc <- forecast_anomalies(clima, tele)
+fc
+fc$forecast
+```
+
+## Come sono costruiti i modelli
+
+`forecast_anomalies()` costruisce un modello per ogni combinazione di area,
+variabile e anticipo: con 5 aree, 2 variabili e 3 anticipi sono 30 modelli.
+
+1. **Anomalie standardizzate.** Ogni serie è trasformata in anomalie
+   standardizzate per mese di calendario, sul periodo di addestramento. La
+   precipitazione viene prima trasformata con la radice quadrata, per ridurne
+   l'asimmetria, e alla fine riportata in mm.
+2. **Predittori candidati.** Gli indici osservati al mese di partenza
+   (l'"origine") o fino a 2 mesi prima (`lags = 0:2`), la persistenza
+   (l'anomalia della serie stessa all'origine) e un trend lineare (sempre
+   incluso con `trend = TRUE`). Un indice non ancora pubblicato all'origine
+   viene usato solo con i ritardi disponibili.
+3. **Scelta dei predittori.**
+   * `predictors = "auto"` (default): per ogni modello si tengono i `k = 2`
+     indici più correlati con la serie da prevedere, ciascuno con il suo
+     ritardo migliore: in pratica le celle più forti della matrice di
+     correlazione con ritardo. Più persistenza e trend.
+   * `predictors = c("nao", "ea")`: indici scelti a mano, per tutte le
+     serie; `predictors = list(T = "eawr", P = c("nao", "ea"))`: indici
+     diversi per temperatura e precipitazione.
+4. **Finestra stagionale.** Per prevedere un certo mese si usano solo i casi
+   con il mese bersaglio entro `window = 1` mese, perché le teleconnessioni
+   cambiano con la stagione: per gennaio si usano dicembre, gennaio e
+   febbraio di tutti gli anni.
+5. **Validazione incrociata.** Si lascia fuori un anno alla volta, si scelgono
+   i predittori e si stima il modello sugli altri anni e si prevede l'anno
+   escluso. La scelta dei predittori è ripetuta dentro ogni prova: farla una
+   volta su tutti i dati gonfierebbe la capacità previsionale.
+6. **Incertezza.** Dagli errori della validazione incrociata si ricavano gli
+   intervalli all'80% e al 95% e le probabilità per terzili, assumendo errori
+   gaussiani nello spazio trasformato.
+7. **Ripiego sulla climatologia.** Se un modello non batte la climatologia
+   (MSSS <= 0) la previsione diventa la climatologia (`status =
+   "climatology"`: anomalia 0, probabilità 33/33/33). Con `fallback = FALSE`
+   si tiene comunque il modello.
+
+Il periodo di addestramento si sceglie con `train = c(1981, 2020)`, l'origine
+con `origin` (di default l'ultimo mese con dati), gli anticipi con `leads`.
+
+## Cosa restituisce
+
+`fc$forecast` ha una riga per area, variabile e anticipo con:
+
+* `mean`: anomalia prevista (°C o mm rispetto al clima del periodo di
+  addestramento);
+* `lower80`, `upper80`, `lower95`, `upper95`: intervalli;
+* `p_below`, `p_normal`, `p_above`: probabilità dei tre terzili;
+* `r_cv`, `msss`: capacità previsionale in validazione incrociata;
+* `n_train`: numero di casi usati;
+* `predictors`: predittori del modello finale, con il ritardo rispetto al mese
+  previsto (per esempio "NAO (rit. 2)");
+* `status`: `"model"` o `"climatology"`.
+
+`fc$cv` contiene le previsioni della validazione incrociata, utili per
+verificare i modelli.
+
+## Come leggere le previsioni
+
+**Il valore centrale da solo dice poco.** Con previsioni mensili l'incertezza
+è quasi sempre più ampia dell'anomalia prevista. Un "+0,4 °C" con intervallo
+all'80% da −1,0 a +1,8 °C significa che un mese caldo è un po' più probabile,
+ma un mese freddo resta del tutto possibile.
+
+**Probabilità per terzili.** Il clima del periodo di addestramento viene diviso
+in tre fasce ugualmente probabili: sotto la norma, nella norma, sopra la
+norma. Senza alcuna informazione ognuna ha il 33%. La previsione dice di
+quanto il modello sposta queste probabilità:
+
+* 33 / 33 / 33: il modello non aggiunge nulla, è la climatologia;
+* 25 / 33 / 42: leggera tendenza verso "sopra la norma", il caso tipico delle
+  previsioni mensili;
+* 15 / 30 / 55 o più sbilanciate: segnale forte, raro su scala mensile.
+
+Una probabilità del 42% per "sopra la norma" vuol dire anche che nel 58% dei
+casi il mese non sarà sopra la norma: è un'indicazione, non una certezza.
+
+**Indici di affidabilità.** Vengono dalla validazione incrociata, cioè da come
+il modello avrebbe previsto gli anni passati senza averli visti.
+
+* **r**: correlazione tra previsioni e osservazioni. Sotto 0,2 il segnale è
+  molto debole; tra 0,3 e 0,4 è utile; oltre 0,5 è buono, e per la pioggia è
+  raro.
+* **MSSS**: quanto il modello riduce l'errore quadratico rispetto alla
+  climatologia. 0 = nessun miglioramento; 0,1 = errore ridotto di circa il
+  10%; sotto 0 il modello fa peggio della climatologia e viene sostituito da
+  essa.
+
+**Combinare le due informazioni.** Probabilità sbilanciate con r e MSSS bassi
+sono poco credibili: il modello "spinge", ma in passato ci ha preso poco. Uno
+spostamento anche piccolo (per esempio 28 / 33 / 39) con r intorno a 0,4 e
+MSSS sopra 0,1 è invece un'informazione su cui contare un po' di più.
+
+In pratica: prima si guarda se la previsione è un modello o la climatologia,
+poi r e MSSS, e solo alla fine i terzili e il valore centrale. Di solito la
+temperatura ha più capacità previsionale della precipitazione, soprattutto
+grazie al trend e alla persistenza.
+
+## Limiti
+
+* Sono previsioni statistiche: colgono relazioni lineari e stabili nel tempo,
+  non la dinamica dell'atmosfera di un modello numerico stagionale.
+* Su scala mensile la capacità previsionale sull'Italia è di solito modesta,
+  soprattutto per la precipitazione.
+* La significatività delle correlazioni mensili è sovrastimata perché le
+  serie sono autocorrelate.
+* La scelta automatica dei predittori su molti indici può trovare relazioni
+  casuali: la validazione incrociata con la scelta ripetuta in ogni prova ne
+  tiene conto, ma un numero piccolo di predittori (`k = 2`) resta prudente.
+
+# 8. La dashboard HTML
+
+```{r}
+index_dashboard(years = 10, climate = clima, file = "dashboard.html")
+```
+
+`index_dashboard()` scarica gli indici richiesti (i giornalieri diventano medie
+mensili), usa i dati climatici passati in `climate` (o li scarica se
+`climate = NULL`), calcola le previsioni e scrive un unico file HTML, senza
+librerie esterne, che funziona anche offline. Indici predefiniti: NAO, AO, EA,
+EA/WR, SCAND, POLEUR, SOI, Niño 3.4, PDO, AMO, TNA, DMI e QBO.
+
+La pagina contiene:
+
+1. **Indici mensili**: un grafico a barre per indice, per gruppo, sugli
+   ultimi N anni; rosso sopra lo zero, blu sotto, linea della media mobile a
+   12 mesi e ultimo valore in evidenza.
+2. **Correlazioni**: per ogni gruppo una matrice in stile corrplot degli indici
+   contro temperatura e precipitazione delle 5 aree; area del cerchio
+   proporzionale a |r|, colore da blu (negativo) a rosso (positivo), numero
+   mostrato solo se p < 0,05; tabella con r, p e n.
+3. **Previsioni a 1-3 mesi**: per ogni area e variabile il valore centrale,
+   l'intervallo all'80% (barra spessa) e al 95% (linea sottile), le
+   probabilità dei terzili; passando il mouse si vedono predittori, r e MSSS;
+   le previsioni ricadute sulla climatologia sono in grigio.
+4. **Anomalie delle aree**: temperatura (rosso = più caldo) e precipitazione
+   (blu = più piovoso) rispetto alla media dei mesi nel periodo mostrato.
+5. **Tabella** di tutti i valori del periodo.
+
+I filtri in alto valgono per tutta la pagina: anni mostrati, stagione,
+anticipo dell'indice (0-6 mesi), periodo e metodo (Pearson o Spearman) delle
+correlazioni, tema chiaro o scuro.
+
+Opzioni utili:
+
+```{r}
+index_dashboard(ids = c("nao", "ea", "eawr", "scand", "nino34", "amo"),
+                years = 20, climate = clima,
+                forecast_args = list(k = 3, window = 2),
+                file = "dashboard_20anni.html")
+index_dashboard(climate = clima, forecast = FALSE)   # senza previsioni
+```
+
+# 9. Problemi comuni
+
+* **"lazy-load database ... is corrupt"** dopo `devtools::install()`: il
+  pacchetto è stato reinstallato mentre era caricato. Riavviare R (in RStudio
+  Session > Restart R) e rifare `library(rClimateIndex)`; durante lo sviluppo
+  si può usare `devtools::load_all()`.
+* **"oggetto di tipo 'closure' non suddivisibile"** in `index_dashboard()`:
+  l'oggetto passato a `climate` non esiste e R ha trovato una funzione con lo
+  stesso nome (per esempio `it` di `testthat`). Creare prima
+  `clima <- get_italy_climate()`.
+* **"request refused or failed ... waiting 65 s"**: limite di Open-Meteo,
+  basta aspettare; i punti già scaricati restano in cache.
+* **Test saltati o falliti per `curl`**: i test che scaricano dati richiedono
+  il pacchetto `curl` (`install.packages("curl")`).
+* **Un indice non si scarica**: `get_index()` usa la copia in cache se il
+  download fallisce; `index_dashboard()` salta l'indice con un avviso e
+  prosegue.
+
+# 10. Fonti e citazioni
+
+* Indici NOAA: <https://psl.noaa.gov/data/climateindices/list/>,
+  <https://www.cpc.ncep.noaa.gov/data/teledoc/telecontents.shtml>,
+  <https://www.ncei.noaa.gov/access/monitoring/pdo/>.
+* Indici mediterranei: Climatic Research Unit, University of East Anglia,
+  <https://crudata.uea.ac.uk/cru/data/moi/>.
+* MJO: Wheeler M.C. e Hendon H.H. (2004), Monthly Weather Review 132,
+  1917-1932; dati del Bureau of Meteorology.
+* Temperatura e precipitazione: ERA5, Copernicus Climate Change Service
+  (ECMWF), tramite Open-Meteo (<https://open-meteo.com>, CC BY 4.0).
+* Metodi di verifica delle previsioni: Wilks D.S. (2011), *Statistical Methods
+  in the Atmospheric Sciences*, 3a ed., Academic Press.
+
+Quando si usano gli indici in una pubblicazione vanno citati i fornitori
+originali e i riferimenti indicati sulla pagina di ciascun indice.

@@ -3,3 +3,5 @@
 ^LICENSE$
 ^legacy$
 ^man/figures/logo\.svg$
+^doc$
+^Meta$
