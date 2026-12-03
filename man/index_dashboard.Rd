@@ -12,6 +12,8 @@ index_dashboard(
   start = 1979,
   file = "rClimateIndex_dashboard.html",
   title = "Indici di teleconnessione e clima delle macro-aree italiane",
+  forecast = TRUE,
+  forecast_args = list(),
   open = interactive()
 )
 }
@@ -30,6 +32,12 @@ Default 1979.}
 \item{file}{character Output HTML file.}
 
 \item{title}{character Page title.}
+
+\item{forecast}{logical Add the forecast section. Default \code{TRUE}.}
+
+\item{forecast_args}{list Further arguments for
+\code{\link{forecast_anomalies}}, e.g. \code{list(k = 3)} or
+\code{list(predictors = c("nao", "ea"))}.}
 
 \item{open}{logical Open the page in the browser. Default
 \code{interactive()}.}
@@ -51,6 +59,10 @@ self-contained HTML file (no external libraries, works offline) with:
   \item a table of all values.
 }
 The number of years, season, lag and method can be changed in the page.
+With \code{forecast = TRUE} the page also shows the statistical forecasts
+of temperature and precipitation anomalies for the next months computed by
+\code{\link{forecast_anomalies}}, with 80\% and 95\% intervals, tercile
+probabilities and cross-validated skill.
 }
 \examples{
 \donttest{

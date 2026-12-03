@@ -59,7 +59,11 @@ italy_areas <- function() {
 #'   alternative.
 #' @param cache logical Use the local cache. Default \code{TRUE}.
 #' @param max_age numeric Maximum age of cached files in days. Default 30.
-#' @param pause numeric Seconds to wait between requests. Default 2.
+#' @param pause numeric Seconds to wait between requests. Default 30: the
+#'   free Open-Meteo API weights long requests as many calls (a daily series
+#'   since 1979 with two variables counts as a few hundred), with a limit of
+#'   600 calls per minute, 5000 per hour and 10000 per day, so about two
+#'   points per minute can be downloaded. Cached points are not requested again.
 #' @param quiet logical Suppress progress messages. Default \code{FALSE}.
 #' @return A long data.frame with \code{date}, \code{year}, \code{month},
 #'   \code{area}, \code{area_label}, \code{tmean} (degrees C) and \code{prec}
@@ -72,7 +76,7 @@ italy_areas <- function() {
 #' @export
 get_italy_climate <- function(areas = italy_areas(), start = 1979, end = NULL,
                               model = "era5", cache = TRUE, max_age = 30,
-                              pause = 2, quiet = FALSE) {
+                              pause = 30, quiet = FALSE) {
   if (is.null(end)) end <- Sys.Date() - 7
   end <- as.Date(end)
   need <- c("area", "point", "lat", "lon")
@@ -83,6 +87,7 @@ get_italy_climate <- function(areas = italy_areas(), start = 1979, end = NULL,
   for (k in seq_len(nrow(areas))) {
     p <- areas[k, ]
     if (!quiet) message(sprintf("[%d/%d] %s (%s)", k, nrow(areas), p$point, p$area_label))
+    if (k == 1 && !quiet) message("  (first download: about 30 s per point; data are then cached for ", max_age, " days)")
     daily <- openmeteo_daily(p$lat, p$lon, start, end, model, cache, max_age, pause, quiet)
     m <- daily_to_monthly_climate(daily)
     m$area <- p$area
@@ -138,7 +143,7 @@ openmeteo_daily <- function(lat, lon, start, end, model, cache, max_age, pause, 
       if (ok) { file.copy(tmp, dest, overwrite = TRUE); unlink(tmp); break }
       unlink(tmp)
       if (attempt < 3) {
-        if (!quiet) message("  request refused or failed, waiting 65 s (rate limit) ...")
+        if (!quiet) message("  request refused or failed (probably the Open-Meteo rate limit): waiting 65 s and retrying ...")
         Sys.sleep(65)
       }
     }

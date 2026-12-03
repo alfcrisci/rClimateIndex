@@ -91,8 +91,9 @@ precipitation of Nord-Ovest, Nord-Est, Centro, Sud and Isole (monthly
 anomalies; season, lag, period and method selectable in the page), the
 anomaly plots of the five areas and a table of all values. Areas are the mean
 of 3-4 points each (`italy_areas()`); pass your own table to
-`get_italy_climate(areas = ...)` to change them. The first download takes a
-few minutes (one request per point); data are then cached for 30 days.
+`get_italy_climate(areas = ...)` to change them. The first download takes about
+10 minutes (one request per point, 30 s apart to respect the free Open-Meteo
+limits); data are then cached for 30 days.
 
 ## Forecasts of temperature and precipitation anomalies
 

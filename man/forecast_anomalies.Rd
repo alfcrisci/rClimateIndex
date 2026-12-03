@@ -4,32 +4,56 @@
 \alias{forecast_anomalies}
 \title{Statistical forecasts of temperature and precipitation anomalies}
 \usage{
-forecast_anomalies(climate, indices, leads = 1:3, predictors = "auto", k = 2, lags = 0:2, window = 1, persistence = TRUE, trend = TRUE, train = NULL, origin = NULL, fallback = TRUE)
+forecast_anomalies(
+  climate,
+  indices,
+  leads = 1:3,
+  predictors = "auto",
+  k = 2,
+  lags = 0:2,
+  window = 1,
+  persistence = TRUE,
+  trend = TRUE,
+  train = NULL,
+  origin = NULL,
+  fallback = TRUE
+)
 }
 \arguments{
 \item{climate}{data.frame From \code{\link{get_italy_climate}} (columns
-  \code{date}, \code{area}, \code{area_label}, \code{tmean}, \code{prec}).}
+\code{date}, \code{area}, \code{area_label}, \code{tmean}, \code{prec}).}
+
 \item{indices}{data.frame Wide monthly indices from
-  \code{\link{get_indices}} (\code{date}, \code{year}, \code{month} and one
-  column per index).}
+\code{\link{get_indices}} (\code{date}, \code{year}, \code{month} and one
+column per index).}
+
 \item{leads}{integer Lead times in months. Default \code{1:3}.}
+
 \item{predictors}{\code{"auto"} (default), a character vector of index
-  names, or a list with elements \code{T} and/or \code{P} giving the index
-  names for temperature and precipitation.}
+names, or a list with elements \code{T} and/or \code{P} giving the index
+names for temperature and precipitation.}
+
 \item{k}{integer Number of indices kept in automatic mode. Default 2.}
+
 \item{lags}{integer Lags of the predictors before the origin. Default
-  \code{0:2}.}
+\code{0:2}.}
+
 \item{window}{integer Half width, in months, of the seasonal training
-  window around the target month. Default 1.}
+window around the target month. Default 1.}
+
 \item{persistence}{logical Use the anomaly of the target series at the
-  origin as a candidate predictor. Default \code{TRUE}.}
+origin as a candidate predictor. Default \code{TRUE}.}
+
 \item{trend}{logical Always include a linear trend. Default \code{TRUE}.}
+
 \item{train}{numeric First and last year of the training period (target
-  years). Default: all available years.}
+years). Default: all available years.}
+
 \item{origin}{Date Forecast origin (first day of a month). Default: the
-  last month with climate data.}
+last month with climate data.}
+
 \item{fallback}{logical Replace models without skill by climatology.
-  Default \code{TRUE}.}
+Default \code{TRUE}.}
 }
 \value{
 An object of class \code{"climate_forecast"}: a list with
@@ -70,10 +94,6 @@ How the models are built:
     "climatology"}), unless \code{fallback = FALSE}.
 }
 }
-\references{
-Wilks D.S. (2011) Statistical Methods in the Atmospheric
-  Sciences, 3rd ed., Academic Press (chapters 7 and 8).
-}
 \examples{
 \donttest{
 clima <- get_italy_climate(start = 1979)
@@ -81,4 +101,8 @@ tele <- get_indices(c("nao", "ea", "eawr", "scand", "nino34", "amo"), start = 19
 fc <- forecast_anomalies(clima, tele)
 fc
 }
+}
+\references{
+Wilks D.S. (2011) Statistical Methods in the Atmospheric
+  Sciences, 3rd ed., Academic Press (chapters 7 and 8).
 }
