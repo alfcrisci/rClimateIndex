@@ -59,7 +59,8 @@ Default \code{TRUE}.}
 An object of class \code{"climate_forecast"}: a list with
   \code{forecast} (one row per area, variable and lead: \code{mean},
   \code{lower80}, \code{upper80}, \code{lower95}, \code{upper95} as
-  anomalies in degrees C or mm, \code{p_below}, \code{p_normal},
+  anomalies in degrees C or mm (\code{mean} is the expected anomaly; the
+  intervals are quantiles, so for precipitation they are not symmetric), \code{p_below}, \code{p_normal},
   \code{p_above} tercile probabilities, \code{r_cv}, \code{msss},
   \code{n_train}, \code{predictors}, \code{status}), \code{cv} (the
   cross-validated predictions) and \code{settings}.
@@ -81,7 +82,10 @@ How the models are built:
     trend;
   \item \code{predictors = "auto"} keeps, for each target, the \code{k}
     indices (each at its best lag) most correlated with the target, i.e.
-    the strongest cells of the lagged correlation matrix; a character
+    the strongest cells of the lagged correlation matrix (with
+    \code{trend = TRUE} the correlation is computed net of the trend, so
+    that indices sharing only the long-term warming with the target are
+    not preferred); a character
     vector of index names fixes the predictors instead;
   \item only cases whose target month lies within \code{window} months of
     the forecast target month are used, so relationships are seasonal;

@@ -466,8 +466,10 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
       if (!rows.length) return;
       var card = div("corr-card", host);
       var h = document.createElement("h3"); h.className = "group"; h.style.marginTop = "0"; h.textContent = g.label; card.appendChild(h);
-      var cell = 44, lw = 80, top = 44;
-      var W = lw + cols.length * cell + 8, H = top + rows.length * cell + 6;
+      var areaName = {};
+      D.areas.forEach(function (a) { areaName[a.id] = a.label; });
+      var cell = 44, lw = 80, top = 92;
+      var W = lw + cols.length * cell + 56, H = top + rows.length * cell + 6;
       var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img",
         "aria-label": "Matrice di correlazione per " + g.label }, card);
       svg.style.width = W + "px";
@@ -480,7 +482,10 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
         el("line", { x1: x0 + 4, x2: x1 - 4, y1: 17, y2: 17, stroke: css("--axis") }, svg);
       });
       cols.forEach(function (c, j) {
-        el("text", { x: lw + j * cell + cell / 2, y: top - 8, "text-anchor": "middle" }, svg).textContent = c.short;
+        var lx = lw + j * cell + cell / 2 - 2, ly = top - 8;
+        var lt = el("text", { x: lx, y: ly, "text-anchor": "start",
+          transform: "rotate(-45 " + lx + " " + ly + ")", style: "fill:var(--text-primary)" }, svg);
+        lt.textContent = areaName[c.area] || c.short;
       });
       var tab = { group: g.label, rows: [] };
       rows.forEach(function (s, i) {
