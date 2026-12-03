@@ -1,5 +1,10 @@
 # rClimateIndex 0.5.0
 
+* Cosmic rays: daily count rates of the Oulu (`cosmic_oulu_daily`, since 1964)
+  and Rome (`cosmic_rome_daily`) neutron monitors from NMDB, new `nmdb`
+  parser; included in the dashboard and usable as forecast predictors.
+* `get_indices()` now accepts daily indices and converts them to monthly
+  means.
 * New vignette (in Italian) `vignette("rClimateIndex")` documenting the whole
   package, including how to read the forecasts.
 * `forecast_anomalies()`: statistical forecasts of monthly temperature and

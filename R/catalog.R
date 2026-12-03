@@ -11,7 +11,7 @@ cpc_daily <- function(file) paste0("https://ftp.cpc.ncep.noaa.gov/cwlinks/", fil
 #' @param group character Optional filter on the index group, one of
 #'   \code{"atmosphere"}, \code{"enso"}, \code{"pacific"}, \code{"atlantic"},
 #'   \code{"mediterranean"}, \code{"indian"}, \code{"tropical"},
-#'   \code{"global"}.
+#'   \code{"cosmic"}, \code{"global"}.
 #' @return A data.frame with columns \code{id}, \code{name}, \code{group},
 #'   \code{frequency}, \code{source}, \code{format}, \code{url},
 #'   \code{field} (column used in multi-index tables) and \code{missing}
@@ -79,6 +79,8 @@ index_catalog <- function() {
     ix("ncp", "North Sea - Caspian Pattern (1948-2005)", "mediterranean", "monthly", "CRU", "ym", "https://crudata.uea.ac.uk/cru/data/ncp/ncp.dat", missing = -99.99),
     ix("dmi", "Indian Ocean Dipole Mode Index (HadISST)", "indian", "monthly", "NOAA PSL", "psl", "https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data"),
     ix("mjo_daily", "Madden-Julian Oscillation RMM index, daily (value = amplitude)", "tropical", "daily", "Australian Bureau of Meteorology", "bom_rmm", "https://www.bom.gov.au/clim_data/IDCKGEM000/rmm.74toRealtime.txt"),
+    ix("cosmic_oulu_daily", "Cosmic rays, Oulu neutron monitor (counts/s, daily)", "cosmic", "daily", "NMDB / Univ. Oulu", "nmdb", "https://www.nmdb.eu/nest/draw_graph.php", field = "OULU"),
+    ix("cosmic_rome_daily", "Cosmic rays, Rome neutron monitor (counts/s, daily)", "cosmic", "daily", "NMDB / Univ. Roma Tre", "nmdb", "https://www.nmdb.eu/nest/draw_graph.php", field = "ROME"),
     ix("solar", "Solar flux 10.7 cm", "global", "monthly", "NRC Canada", "psl", psl("solar.data")),
     ix("gmsst", "Global mean land/ocean temperature anomaly", "global", "monthly", "NASA GISS", "psl", psl("gmsst.data")),
     ix("ao_daily", "Arctic Oscillation, daily", "atmosphere", "daily", "NOAA CPC", "cpc_daily", cpc_daily("norm.daily.ao.cdas.z1000.19500101_current.csv")),

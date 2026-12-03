@@ -41,7 +41,7 @@
 #' @export
 index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur",
                                     "soi", "nino34", "pdo", "amo", "tna",
-                                    "dmi", "qbo"),
+                                    "dmi", "qbo", "cosmic_oulu_daily"),
                             years = 10, climate = NULL, start = 1979,
                             file = "rClimateIndex_dashboard.html",
                             title = "Indici di teleconnessione e clima delle macro-aree italiane",
@@ -107,7 +107,7 @@ build_dashboard_html <- function(idx, climate, years, start, title, template, fo
   group_labels <- c(atmosphere = "Atmosfera (emisfero nord)", enso = "ENSO",
                     pacific = "Pacifico", atlantic = "Atlantico",
                     mediterranean = "Mediterraneo", indian = "Oceano Indiano",
-                    tropical = "Tropici", global = "Globali")
+                    tropical = "Tropici", cosmic = "Raggi cosmici", global = "Globali")
   groups <- unique(vapply(idx, `[[`, "", "group"))
   groups <- names(group_labels)[names(group_labels) %in% groups]
 

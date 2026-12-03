@@ -34,6 +34,7 @@ list_indices()
 | Mediterranean | `ncp` (1948-2005); daily `moi1_daily`, `saoi_daily` |
 | Indian     | `dmi` (Indian Ocean Dipole) |
 | tropical   | `mjo_daily` (Madden-Julian Oscillation RMM; `value` = amplitude, plus `rmm1`, `rmm2`, `phase`) |
+| cosmic rays | `cosmic_oulu_daily` (Oulu neutron monitor, since 1964), `cosmic_rome_daily` (Rome); from NMDB |
 | global     | `solar`, `gmsst` |
 | daily      | `ao_daily`, `nao_daily`, `pna_daily`, `aao_daily` |
 

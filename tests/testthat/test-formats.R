@@ -60,7 +60,7 @@ test_that("catalogue includes the new indices with valid fields", {
   expect_false(any(c("wemoi", "moi2_daily") %in% cat_df$id))
 })
 
-live_check <- function(id, host) {
+live_check <- function(id, host, max_abs = 50) {
   skip_on_cran()
   skip_if_not_installed("curl")
   skip_if_offline(host)
@@ -69,7 +69,7 @@ live_check <- function(id, host) {
   x <- get_index(id)
   expect_true(nrow(x) > 100, info = id)
   expect_true(sum(!is.na(x$value)) > 100, info = id)
-  expect_true(all(abs(x$value) < 50, na.rm = TRUE), info = id)
+  expect_true(all(abs(x$value) < max_abs, na.rm = TRUE), info = id)
   x
 }
 
@@ -114,4 +114,29 @@ test_that("CPC table with touching fixed-width numbers (real layout)", {
   expect_equal(tnh$value, 0.55)   # trailing month not defined for TNH is trimmed
   sca <- read_index_file(lines = tele, format = "cpc_tele", field = "SCA")
   expect_equal(sca$value, c(0.78, -0.22))
+})
+
+test_that("NMDB NEST ascii output", {
+  nm <- c("<pre>", "start_date_time   1HCOR_E",
+          "1964-04-01 00:00:00;   101.230",
+          "1964-04-02 00:00:00;   100.870",
+          "1964-04-03 00:00:00;null",
+          "1964-04-04 00:00:00;    99.500",
+          "</pre>")
+  x <- read_index_file(lines = nm, format = "nmdb")
+  expect_equal(nrow(x), 4)
+  expect_equal(x$value, c(101.23, 100.87, NA, 99.5))
+  expect_equal(x$date[1], as.Date("1964-04-01"))
+  m <- monthly_from_daily(x, min_days = 3)
+  expect_equal(m$value, mean(c(101.23, 100.87, 99.5)))
+  u <- rClimateIndex:::nmdb_url("OULU", 1964, as.Date("2026-11-30"))
+  expect_match(u, "stations%5B%5D=OULU")
+  expect_match(u, "end_day=30&end_month=11&end_year=2026")
+  expect_true("cosmic_oulu_daily" %in% list_indices(group = "cosmic")$id)
+})
+
+test_that("live: NMDB Oulu neutron monitor", {
+  x <- live_check("cosmic_oulu_daily", "www.nmdb.eu", max_abs = 1000)
+  expect_true(all(x$value > 0, na.rm = TRUE))
+  expect_true(min(x$date) <= as.Date("1970-01-01"))
 })

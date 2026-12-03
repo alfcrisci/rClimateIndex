@@ -11,7 +11,7 @@ monthly_df <- function(n = 120, start = "2000-01-01", value = seq_len(n)) {
 test_that("catalogue is consistent", {
   cat_df <- list_indices()
   expect_false(anyDuplicated(cat_df$id) > 0)
-  expect_true(all(cat_df$format %in% c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm")))
+  expect_true(all(cat_df$format %in% c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm", "nmdb")))
   expect_true(all(grepl("^https://", cat_df$url)))
   expect_true(all(c("nao", "ao", "soi", "nino34", "oni", "pdo", "amo", "dmi",
                     "nao_daily") %in% cat_df$id))
@@ -105,9 +105,8 @@ test_that("plot_index runs", {
   expect_silent(plot_index(monthly_df(60, value = sin(1:60))))
 })
 
-test_that("unknown indices and daily in get_indices are refused", {
+test_that("unknown indices are refused", {
   expect_error(get_index("foo"), "Unknown index")
-  expect_error(get_indices(c("nao", "nao_daily")), "monthly indices only")
 })
 
 test_that("live download from NOAA works", {

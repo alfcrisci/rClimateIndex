@@ -58,12 +58,15 @@ Gli indici sono divisi in gruppi:
 * **Mediterraneo**: NCP (1948-2005), MOI Algeri-Il Cairo e SaOI giornalieri;
 * **Oceano Indiano**: DMI (Indian Ocean Dipole);
 * **tropici**: MJO (RMM) giornaliera;
+* **raggi cosmici**: conteggi dei neutron monitor di Oulu (dal 1964) e di
+  Roma, giornalieri, dalla Neutron Monitor Database (NMDB);
 * **globali**: flusso solare a 10.7 cm, temperatura media globale;
 * **giornalieri**: AO, NAO, PNA, AAO del CPC, oltre a MOI, SaOI e MJO.
 
 Le fonti sono NOAA (Physical Sciences Laboratory, Climate Prediction Center,
 National Centers for Environmental Information), il Climatic Research Unit
-dell'University of East Anglia e il Bureau of Meteorology australiano.
+dell'University of East Anglia, il Bureau of Meteorology australiano e la
+Neutron Monitor Database (NMDB) per i raggi cosmici.
 
 Alcune avvertenze sul catalogo:
 
@@ -93,6 +96,21 @@ tele <- get_indices(c("nao", "ao", "ea", "eawr", "scand", "soi", "nino34"),
                     start = 1979)
 head(tele)
 ```
+
+I raggi cosmici sono conteggi giornalieri (conteggi al secondo, corretti per
+pressione ed efficienza) scaricati da NMDB; `get_indices()` li converte da
+solo in medie mensili, quindi si possono usare direttamente come predittori:
+
+```{r}
+tele <- get_indices(c("nao", "ea", "cosmic_oulu_daily"), start = 1979)
+fc <- forecast_anomalies(clima, tele)
+```
+
+Il flusso di raggi cosmici varia in opposizione al ciclo solare (è massimo
+quando il Sole è poco attivo), quindi è fortemente correlato con il flusso
+solare `solar`. Il loro effetto sul clima, attraverso la formazione delle
+nubi, è discusso nella letteratura scientifica: la validazione incrociata di
+`forecast_anomalies()` dice se aggiungono capacità previsionale.
 
 La MJO ha, oltre a `value` (l'ampiezza), le colonne `rmm1`, `rmm2` e `phase`:
 
@@ -367,7 +385,8 @@ index_dashboard(years = 10, climate = clima, file = "dashboard.html")
 mensili), usa i dati climatici passati in `climate` (o li scarica se
 `climate = NULL`), calcola le previsioni e scrive un unico file HTML, senza
 librerie esterne, che funziona anche offline. Indici predefiniti: NAO, AO, EA,
-EA/WR, SCAND, POLEUR, SOI, Niño 3.4, PDO, AMO, TNA, DMI e QBO.
+EA/WR, SCAND, POLEUR, SOI, Niño 3.4, PDO, AMO, TNA, DMI, QBO e raggi cosmici
+(Oulu).
 
 La pagina contiene:
 
@@ -427,6 +446,10 @@ index_dashboard(climate = clima, forecast = FALSE)   # senza previsioni
   <https://crudata.uea.ac.uk/cru/data/moi/>.
 * MJO: Wheeler M.C. e Hendon H.H. (2004), Monthly Weather Review 132,
   1917-1932; dati del Bureau of Meteorology.
+* Raggi cosmici: Neutron Monitor Database, <https://www.nmdb.eu>; neutron
+  monitor di Oulu (Sodankyla Geophysical Observatory,
+  <https://cosmicrays.oulu.fi>) e di Roma. I dati vanno riconosciuti citando
+  NMDB e le stazioni.
 * Temperatura e precipitazione: ERA5, Copernicus Climate Change Service
   (ECMWF), tramite Open-Meteo (<https://open-meteo.com>, CC BY 4.0).
 * Metodi di verifica delle previsioni: Wilks D.S. (2011), *Statistical Methods

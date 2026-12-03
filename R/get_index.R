@@ -33,7 +33,14 @@ get_index <- function(id, start = NULL, end = NULL, cache = TRUE,
          call. = FALSE)
   }
 
-  path <- fetch_file(row$url, cache = cache, max_age = max_age, quiet = quiet)
+  if (row$format == "nmdb") {
+    url <- nmdb_url(row$field, from = 1964, to = Sys.Date())
+    path <- fetch_file(url, cache = cache, max_age = max_age, quiet = quiet,
+                       name = paste0("nmdb_", row$field, "_daily.txt"))
+  } else {
+    url <- row$url
+    path <- fetch_file(url, cache = cache, max_age = max_age, quiet = quiet)
+  }
   out <- read_index_file(path, format = row$format,
                          field = if (is.na(row$field)) NULL else row$field,
                          missing = if (is.na(row$missing)) NULL else row$missing)
@@ -45,14 +52,17 @@ get_index <- function(id, start = NULL, end = NULL, cache = TRUE,
   attr(out, "index") <- row$id
   attr(out, "name") <- row$name
   attr(out, "source") <- row$source
-  attr(out, "url") <- row$url
+  attr(out, "url") <- url
   attr(out, "retrieved") <- file.info(path)$mtime
   out
 }
 
-#' Download several monthly indices in one table
+#' Download several indices in one monthly table
 #'
-#' @param ids character Vector of monthly index identifiers.
+#' Daily indices are converted to monthly means with
+#' \code{\link{monthly_from_daily}}.
+#'
+#' @param ids character Vector of index identifiers.
 #' @param ... Further arguments passed to \code{\link{get_index}}.
 #' @return A wide data.frame with \code{date}, \code{year}, \code{month} and
 #'   one column per index.
@@ -65,15 +75,11 @@ get_index <- function(id, start = NULL, end = NULL, cache = TRUE,
 get_indices <- function(ids, ...) {
   cat_df <- index_catalog()
   ids <- tolower(ids)
-  daily <- ids[ids %in% cat_df$id[cat_df$frequency == "daily"]]
-  if (length(daily)) {
-    stop("get_indices() combines monthly indices only; ",
-         "use get_index() for daily ones: ", paste(daily, collapse = ", "),
-         call. = FALSE)
-  }
+  daily <- cat_df$id[cat_df$frequency == "daily"]
   out <- NULL
   for (i in ids) {
     x <- get_index(i, ...)
+    if (i %in% daily) x <- monthly_from_daily(x)
     x <- x[, c("date", "year", "month", "value")]
     names(x)[4] <- i
     out <- if (is.null(out)) x else merge(out, x, by = c("date", "year", "month"), all = TRUE)
@@ -111,16 +117,28 @@ user_agent <- function() {
          utils::packageVersion("rClimateIndex"), "; R)")
 }
 
-fetch_file <- function(url, cache = TRUE, max_age = 7, quiet = TRUE) {
+# NMDB NEST request for daily corrected count rates of one station.
+nmdb_url <- function(station, from = 1964, to = Sys.Date()) {
+  to <- as.Date(to)
+  paste0("https://www.nmdb.eu/nest/draw_graph.php?wget=1",
+         "&stations%5B%5D=", station,
+         "&tabchoice=revori&dtype=corr_for_efficiency&tresolution=1440&yunits=0",
+         "&date_choice=bydate&start_day=1&start_month=1&start_year=", from,
+         "&start_hour=0&start_min=0",
+         "&end_day=", as.integer(format(to, "%d")), "&end_month=", as.integer(format(to, "%m")),
+         "&end_year=", format(to, "%Y"), "&end_hour=23&end_min=59&output=ascii&force=1")
+}
+
+fetch_file <- function(url, cache = TRUE, max_age = 7, quiet = TRUE, name = basename(url)) {
   if (cache) {
     dir <- cache_dir()
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-    dest <- file.path(dir, basename(url))
+    dest <- file.path(dir, name)
     fresh <- file.exists(dest) &&
       difftime(Sys.time(), file.info(dest)$mtime, units = "days") < max_age
     if (fresh) return(dest)
   } else {
-    dest <- tempfile(fileext = paste0("_", basename(url)))
+    dest <- tempfile(fileext = paste0("_", name))
   }
   tmp <- tempfile()
   ok <- tryCatch({

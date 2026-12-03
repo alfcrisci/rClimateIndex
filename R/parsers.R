@@ -19,6 +19,9 @@
 #'   \item{ymd}{One row per day: year, month, day, value, separated by spaces
 #'     or tabs, or in fixed width (CRU MOI, SaOI).}
 #'   \item{cpc_daily}{NOAA CPC daily CSV: year, month, day, value.}
+#'   \item{nmdb}{Neutron Monitor Database (NEST) ASCII output: a timestamp
+#'     (\code{YYYY-MM-DD hh:mm:ss}) followed by the count rate; header lines
+#'     and \code{null} values are skipped.}
 #'   \item{bom_rmm}{Australian Bureau of Meteorology MJO RMM file: year,
 #'     month, day, RMM1, RMM2, phase, amplitude.}
 #' }
@@ -49,7 +52,7 @@
 #' @export
 read_index_file <- function(file = NULL, lines = NULL,
                             format = c("psl", "table12", "cpc_tele", "ym", "ymd",
-                                       "cpc_daily", "bom_rmm", "ncei"),
+                                       "cpc_daily", "bom_rmm", "nmdb", "ncei"),
                             field = NULL, missing = NULL) {
   format <- match.arg(format)
   if (format == "ncei") format <- "table12"
@@ -65,7 +68,8 @@ read_index_file <- function(file = NULL, lines = NULL,
          ym = parse_ym(lines, if (is.null(missing)) -99.99 else missing),
          ymd = parse_ymd(lines, if (is.null(missing)) -99.99 else missing),
          cpc_daily = parse_cpc_daily(lines),
-         bom_rmm = parse_bom_rmm(lines))
+         bom_rmm = parse_bom_rmm(lines),
+         nmdb = parse_nmdb(lines))
 }
 
 # Some files use the decimal comma: "-1,23" -> "-1.23".
@@ -260,6 +264,23 @@ parse_bom_rmm <- function(lines) {
   out$date <- as.Date(sprintf("%04d-%02d-%02d", out$year, out$month, out$day))
   out <- out[!is.na(out$date),
              c("date", "year", "month", "day", "value", "rmm1", "rmm2", "phase")]
+  rownames(out) <- NULL
+  trim_missing_tail(out)
+}
+
+parse_nmdb <- function(lines) {
+  rx <- "^[[:space:]]*([0-9]{4})-([0-9]{2})-([0-9]{2})[ T][0-9:]{5,8}[[:space:];,]+(-?[0-9]+(\\.[0-9]+)?|null|NULL|NaN)"
+  ok <- grepl(rx, lines)
+  if (!any(ok)) stop("No NMDB data rows found (expected 'YYYY-MM-DD hh:mm:ss;value').", call. = FALSE)
+  m <- regmatches(lines[ok], regexec(rx, lines[ok]))
+  out <- data.frame(year = as.integer(vapply(m, `[`, "", 2)),
+                    month = as.integer(vapply(m, `[`, "", 3)),
+                    day = as.integer(vapply(m, `[`, "", 4)),
+                    value = suppressWarnings(as.numeric(vapply(m, `[`, "", 5))))
+  out$date <- as.Date(sprintf("%04d-%02d-%02d", out$year, out$month, out$day))
+  out <- out[!is.na(out$date), c("date", "year", "month", "day", "value")]
+  out <- out[!duplicated(out$date), ]
+  out <- out[order(out$date), ]
   rownames(out) <- NULL
   trim_missing_tail(out)
 }
