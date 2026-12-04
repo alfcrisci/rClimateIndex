@@ -90,11 +90,14 @@ clima <- get_italy_climate(start = 1979)
 index_dashboard(years = 10, climate = clima, file = "dashboard.html")
 ```
 
-The page shows the monthly plots of the indices over the last N years, the
-correlation plots between each group of indices and temperature and
-precipitation of Nord-Ovest, Nord-Est, Centro, Sud and Isole (monthly
-anomalies; season, lag, period and method selectable in the page), the
-anomaly plots of the five areas and a table of all values. Areas are the mean
+The page has three tabs: **Indici** (monthly plots of the indices over the
+last N years), **Correlazioni con le zone climatiche italiane** (correlation
+plots between each group of indices and temperature and precipitation of
+Nord-Ovest, Nord-Est, Centro, Sud and Isole, with season, lag, period and
+method selectable, plus the anomaly plots of the five areas) and
+**Previsioni** (forecasts for the next 1-3 months). Each tab has its own
+filters and tables, and the open tab is kept in the address
+(`dashboard.html#previsioni`). Areas are the mean
 of 3-4 points each (`italy_areas()`); pass your own table to
 `get_italy_climate(areas = ...)` to change them. The first download takes about
 10 minutes (one request per point, 30 s apart to respect the free Open-Meteo

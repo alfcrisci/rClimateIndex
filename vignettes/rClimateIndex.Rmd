@@ -401,26 +401,31 @@ librerie esterne, che funziona anche offline. Indici predefiniti: NAO, AO, EA,
 EA/WR, SCAND, POLEUR, SOI, Niño 3.4, PDO, AMO, TNA, DMI, QBO e raggi cosmici
 (Oulu).
 
-La pagina contiene:
+La pagina è divisa in tre schede:
 
-1. **Indici mensili**: un grafico a barre per indice, per gruppo, sugli
-   ultimi N anni; rosso sopra lo zero, blu sotto, linea della media mobile a
-   12 mesi e ultimo valore in evidenza.
-2. **Correlazioni**: per ogni gruppo una matrice in stile corrplot degli indici
-   contro temperatura e precipitazione delle 5 aree; area del cerchio
+1. **Indici**: un grafico a barre per indice, per gruppo, sugli ultimi N
+   anni; rosso sopra lo zero, blu sotto, linea della media mobile a 12 mesi e
+   ultimo valore in evidenza; tabella dei valori mensili degli indici.
+2. **Correlazioni con le zone climatiche italiane**: per ogni gruppo una
+   matrice in stile corrplot degli indici contro temperatura e precipitazione
+   di Nord-Ovest, Nord-Est, Centro, Sud e Isole; area del cerchio
    proporzionale a |r|, colore da blu (negativo) a rosso (positivo), numero
-   mostrato solo se p < 0,05; tabella con r, p e n.
-3. **Previsioni a 1-3 mesi**: per ogni area e variabile il valore centrale,
-   l'intervallo all'80% (barra spessa) e al 95% (linea sottile), le
-   probabilità dei terzili; passando il mouse si vedono predittori, r e MSSS;
-   le previsioni ricadute sulla climatologia sono in grigio.
-4. **Anomalie delle aree**: temperatura (rosso = più caldo) e precipitazione
-   (blu = più piovoso) rispetto alla media dei mesi nel periodo mostrato.
-5. **Tabella** di tutti i valori del periodo.
+   mostrato solo se p < 0,05, tabella con r, p e n; sotto, le anomalie di
+   temperatura (rosso = più caldo) e precipitazione (blu = più piovoso) delle
+   cinque aree e la tabella delle serie climatiche.
+3. **Previsioni**: per ogni area e variabile il valore centrale, l'intervallo
+   all'80% (barra spessa) e al 95% (linea sottile), le probabilità dei
+   terzili; passando il mouse si vedono predittori, r e MSSS; le previsioni
+   ricadute sulla climatologia sono in grigio. La scheda non compare con
+   `forecast = FALSE`.
 
-I filtri in alto valgono per tutta la pagina: anni mostrati, stagione,
-anticipo dell'indice (0-6 mesi), periodo e metodo (Pearson o Spearman) delle
-correlazioni, tema chiaro o scuro.
+Ogni scheda mostra solo i filtri che la riguardano: il numero di anni per le
+prime due, stagione, anticipo dell'indice (0-6 mesi), periodo e metodo
+(Pearson o Spearman) per le correlazioni; il tema chiaro o scuro vale per
+tutte. La scheda aperta resta nell'indirizzo della pagina
+(`dashboard.html#correlazioni`, `#previsioni`), così si può aprire o
+condividere direttamente; con la tastiera si passa da una scheda all'altra con
+le frecce.
 
 Opzioni utili:
 

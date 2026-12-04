@@ -42,11 +42,18 @@ body { margin: 0; }
 }
 header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
 header p { margin: 0; color: var(--text-secondary); }
-.filters {
-  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 16px;
-  align-items: end; padding: 12px 0; margin: 16px 0 8px; background: var(--page);
-  border-bottom: 1px solid var(--border);
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); margin: 16px 0 8px; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs button {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--text-secondary); background: none;
+  border: 0; border-bottom: 2px solid transparent; padding: 10px 14px 8px; margin-bottom: -1px; cursor: pointer;
 }
+.tabs button:hover { color: var(--text-primary); }
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; border-radius: 4px; }
+.filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; padding: 12px 0; min-height: 58px; }
+.filters .fc-origin { font-size: 13px; color: var(--text-secondary); align-self: center; }
+[role="tabpanel"] > h2:first-child { margin-top: 16px; }
 .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 .filters select, .filters button {
   font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-1);
@@ -106,71 +113,88 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
     <p id="subtitle"></p>
   </header>
 
-  <div class="filters" role="group" aria-label="Filtri">
-    <label>Anni mostrati
-      <select id="f-years"></select>
-    </label>
-    <label>Stagione (correlazioni)
-      <select id="f-season">
-        <option value="all">Tutti i mesi</option>
-        <option value="12,1,2">Inverno (DJF)</option>
-        <option value="3,4,5">Primavera (MAM)</option>
-        <option value="6,7,8">Estate (JJA)</option>
-        <option value="9,10,11">Autunno (SON)</option>
-        <option value="10,11,12,1,2,3">Semestre freddo (ON-DJFM)</option>
-        <option value="4,5,6,7,8,9">Semestre caldo (AMJJAS)</option>
-      </select>
-    </label>
-    <label>Indice in anticipo di
-      <select id="f-lag"></select>
-    </label>
-    <label>Periodo correlazioni
-      <select id="f-period">
-        <option value="window">Come i grafici (ultimi N anni)</option>
-        <option value="all">Intero periodo</option>
-      </select>
-    </label>
-    <label>Metodo
-      <select id="f-method">
-        <option value="pearson">Pearson</option>
-        <option value="spearman">Spearman</option>
-      </select>
-    </label>
-    <span class="spacer"></span>
-    <button id="f-theme" type="button" aria-label="Cambia tema">Tema: auto</button>
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Sezioni della dashboard">
+      <button type="button" role="tab" id="tab-indici" data-tab="indici" aria-controls="panel-indici">Indici</button>
+      <button type="button" role="tab" id="tab-correlazioni" data-tab="correlazioni" aria-controls="panel-correlazioni">Correlazioni con le zone climatiche italiane</button>
+      <button type="button" role="tab" id="tab-previsioni" data-tab="previsioni" aria-controls="panel-previsioni">Previsioni</button>
+    </div>
+    <div class="filters" role="group" aria-label="Filtri">
+      <label data-tabs="indici correlazioni">Anni mostrati
+        <select id="f-years"></select>
+      </label>
+      <label data-tabs="correlazioni">Stagione
+        <select id="f-season">
+          <option value="all">Tutti i mesi</option>
+          <option value="12,1,2">Inverno (DJF)</option>
+          <option value="3,4,5">Primavera (MAM)</option>
+          <option value="6,7,8">Estate (JJA)</option>
+          <option value="9,10,11">Autunno (SON)</option>
+          <option value="10,11,12,1,2,3">Semestre freddo (ON-DJFM)</option>
+          <option value="4,5,6,7,8,9">Semestre caldo (AMJJAS)</option>
+        </select>
+      </label>
+      <label data-tabs="correlazioni">Indice in anticipo di
+        <select id="f-lag"></select>
+      </label>
+      <label data-tabs="correlazioni">Periodo
+        <select id="f-period">
+          <option value="window">Come i grafici (ultimi N anni)</option>
+          <option value="all">Intero periodo</option>
+        </select>
+      </label>
+      <label data-tabs="correlazioni">Metodo
+        <select id="f-method">
+          <option value="pearson">Pearson</option>
+          <option value="spearman">Spearman</option>
+        </select>
+      </label>
+      <span class="fc-origin" data-tabs="previsioni" id="fc-origin"></span>
+      <span class="spacer"></span>
+      <button id="f-theme" type="button" aria-label="Cambia tema">Tema: auto</button>
+    </div>
   </div>
 
-  <h2>Indici di teleconnessione: valori mensili</h2>
-  <p class="section-note">Barre rosse sopra zero, blu sotto zero; la linea è la media mobile a 12 mesi.
-    Passa il mouse su una barra per leggere il valore.</p>
-  <div id="indices"></div>
-
-  <h2>Correlazioni con temperatura e pioggia delle 5 macro-aree</h2>
-  <p class="section-note" id="corr-note"></p>
-  <div class="legend" id="corr-legend"></div>
-  <div id="corr"></div>
-
-  <section id="fc-section" hidden>
-    <h2>Previsioni delle anomalie a 1–3 mesi</h2>
-    <p class="section-note" id="fc-note"></p>
-    <div class="legend" id="fc-legend"></div>
-    <div id="forecast"></div>
-    <details>
-      <summary>Tabella delle previsioni</summary>
-      <div class="table-wrap" id="fc-table"></div>
+  <section role="tabpanel" id="panel-indici" aria-labelledby="tab-indici">
+    <h2>Indici di teleconnessione: valori mensili</h2>
+    <p class="section-note">Barre rosse sopra zero, blu sotto zero; la linea è la media mobile a 12 mesi.
+      Passa il mouse su una barra per leggere il valore.</p>
+    <div id="indices"></div>
+    <h2>Tabella degli indici</h2>
+    <details id="table-idx-details">
+      <summary>Mostra i valori mensili del periodo selezionato</summary>
+      <div class="table-wrap" id="table-idx"></div>
     </details>
   </section>
 
-  <h2>Serie climatiche delle macro-aree</h2>
-  <p class="section-note">Anomalie mensili rispetto alla media dei mesi nel periodo mostrato:
-    temperatura in °C (rosso = più caldo), precipitazione in mm (blu = più piovoso).</p>
-  <div id="climate"></div>
+  <section role="tabpanel" id="panel-correlazioni" aria-labelledby="tab-correlazioni" hidden>
+    <h2>Correlazioni con temperatura e pioggia delle 5 macro-aree</h2>
+    <p class="section-note" id="corr-note"></p>
+    <div class="legend" id="corr-legend"></div>
+    <div id="corr"></div>
+    <h2>Serie climatiche delle macro-aree</h2>
+    <p class="section-note">Anomalie mensili rispetto alla media dei mesi nel periodo mostrato:
+      temperatura in °C (rosso = più caldo), precipitazione in mm (blu = più piovoso).</p>
+    <div id="climate"></div>
+    <h2>Tabella delle serie climatiche</h2>
+    <details id="table-cli-details">
+      <summary>Mostra i valori mensili del periodo selezionato</summary>
+      <div class="table-wrap" id="table-cli"></div>
+    </details>
+  </section>
 
-  <h2>Tabella dei valori</h2>
-  <details id="table-details">
-    <summary>Mostra i valori mensili del periodo selezionato</summary>
-    <div class="table-wrap" id="table"></div>
-  </details>
+  <section role="tabpanel" id="panel-previsioni" aria-labelledby="tab-previsioni" hidden>
+    <div id="fc-section">
+      <h2>Previsioni delle anomalie a 1–3 mesi</h2>
+      <p class="section-note" id="fc-note"></p>
+      <div class="legend" id="fc-legend"></div>
+      <div id="forecast"></div>
+      <details>
+        <summary>Tabella delle previsioni</summary>
+        <div class="table-wrap" id="fc-table"></div>
+      </details>
+    </div>
+  </section>
 
   <footer id="footer"></footer>
   <div id="tooltip" role="tooltip"></div>
@@ -551,30 +575,34 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
   }
 
   // ---------- table ----------
-  function renderTable() {
-    var host = document.getElementById("table"); host.textContent = "";
-    if (!document.getElementById("table-details").open) return;
+  function valueTable(hostId, detailsId, series, digits, label) {
+    var host = document.getElementById(hostId); host.textContent = "";
+    if (!document.getElementById(detailsId).open) return;
     var i0 = windowStart(), t = document.createElement("table"), hr = t.createTHead().insertRow();
     th(hr, "Mese");
-    D.indices.forEach(function (s) { th(hr, s.id.toUpperCase()); });
-    D.climate.forEach(function (c) { th(hr, c.label + " (" + c.units + ")"); });
+    series.forEach(function (s) { th(hr, label(s)); });
     var tb = t.createTBody();
     for (var i = N - 1; i >= i0; i--) {
       var tr = tb.insertRow(); td(tr, D.months[i]);
-      D.indices.forEach(function (s) { td(tr, s.values[i] == null ? "" : s.values[i].toFixed(2)); });
-      D.climate.forEach(function (c) { td(tr, c.values[i] == null ? "" : c.values[i].toFixed(1)); });
+      series.forEach(function (s) { td(tr, s.values[i] == null ? "" : s.values[i].toFixed(digits)); });
     }
     host.appendChild(t);
   }
-  document.getElementById("table-details").addEventListener("toggle", renderTable);
+  function renderTableIdx() {
+    valueTable("table-idx", "table-idx-details", D.indices, 2, function (s) { return s.id.toUpperCase(); });
+  }
+  function renderTableCli() {
+    valueTable("table-cli", "table-cli-details", D.climate, 1, function (c) { return c.label + " (" + c.units + ")"; });
+  }
+  document.getElementById("table-idx-details").addEventListener("toggle", renderTableIdx);
+  document.getElementById("table-cli-details").addEventListener("toggle", renderTableCli);
 
   // ---------- section: forecasts ----------
   function renderForecast() {
     var F = D.forecast;
-    var sec = document.getElementById("fc-section");
-    if (!F || !F.items || !F.items.length) { sec.hidden = true; return; }
-    sec.hidden = false;
+    if (!F || !F.items || !F.items.length) return;
     var om = F.origin.split("-"), originLabel = MESI[+om[1] - 1] + " " + om[0];
+    document.getElementById("fc-origin").textContent = "Previsioni emesse con i dati fino a " + originLabel;
     document.getElementById("fc-note").textContent =
       "Previsioni statistiche emesse con i dati fino a " + originLabel + ": regressione delle anomalie mensili " +
       "sugli indici più correlati (con il loro ritardo), sulla persistenza e sul trend. Barra spessa = intervallo all'80%, " +
@@ -687,12 +715,57 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
     host.appendChild(t);
   }
 
-  function renderAll() { renderIndices(); renderCorr(); renderForecast(); renderClimate(); renderTable(); }
+  // ---------- tabs ----------
+  var TABS = ["indici", "correlazioni", "previsioni"];
+  var hasForecast = !!(D.forecast && D.forecast.items && D.forecast.items.length);
+  if (!hasForecast) {
+    document.getElementById("tab-previsioni").hidden = true;
+    TABS = ["indici", "correlazioni"];
+  }
+  var active = TABS.indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : "indici";
+  function showTab(name, focus) {
+    active = name;
+    TABS.concat(["previsioni"]).forEach(function (t) {
+      var btn = document.getElementById("tab-" + t), panel = document.getElementById("panel-" + t);
+      var on = t === name;
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+      panel.hidden = !on;
+    });
+    document.querySelectorAll(".filters [data-tabs]").forEach(function (lab) {
+      lab.style.display = lab.getAttribute("data-tabs").split(" ").indexOf(name) >= 0 ? "" : "none";
+    });
+    if (focus) document.getElementById("tab-" + name).focus();
+    if (history.replaceState) history.replaceState(null, "", "#" + name);
+    hideTip();
+    renderAll();
+  }
+  document.querySelectorAll('[role="tab"]').forEach(function (btn) {
+    btn.addEventListener("click", function () { showTab(btn.getAttribute("data-tab")); });
+    btn.addEventListener("keydown", function (e) {
+      var i = TABS.indexOf(btn.getAttribute("data-tab"));
+      if (e.key === "ArrowRight") { e.preventDefault(); showTab(TABS[(i + 1) % TABS.length], true); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); showTab(TABS[(i - 1 + TABS.length) % TABS.length], true); }
+      if (e.key === "Home") { e.preventDefault(); showTab(TABS[0], true); }
+      if (e.key === "End") { e.preventDefault(); showTab(TABS[TABS.length - 1], true); }
+    });
+  });
+  window.addEventListener("hashchange", function () {
+    var h = location.hash.slice(1);
+    if (TABS.indexOf(h) >= 0 && h !== active) showTab(h);
+  });
+
+  // only the visible tab is drawn (hidden panels have no width)
+  function renderAll() {
+    if (active === "indici") { renderIndices(); renderTableIdx(); }
+    else if (active === "correlazioni") { renderCorr(); renderClimate(); renderTableCli(); }
+    else { renderForecast(); }
+  }
 
   document.getElementById("title").textContent = D.title;
   document.getElementById("subtitle").textContent = "Dati fino a " + months[N - 1].label + " · generato il " + D.generated;
   document.getElementById("footer").textContent = D.footer;
-  renderAll();
+  showTab(active);
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
 })();

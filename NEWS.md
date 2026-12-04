@@ -1,5 +1,8 @@
 # rClimateIndex 0.5.0
 
+* The dashboard is organised in three tabs (Indici, Correlazioni con le zone
+  climatiche italiane, Previsioni), each with its own filters and tables; the
+  open tab is kept in the page address.
 * Up-to-date sources for indices that had stopped or lagged: `soi` from CPC
   (new `cpc_soi` parser), `qbo` and new `qbo50` from the FU Berlin / KIT
   Singapore radiosonde series (new `kit_qbo` parser; the PSL QBO was based on

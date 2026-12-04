@@ -8,7 +8,7 @@ read_index_file(
   file = NULL,
   lines = NULL,
   format = c("psl", "table12", "cpc_tele", "ym", "ymd", "cpc_daily", "bom_rmm", "nmdb",
-    "ncei"),
+    "cpc_soi", "kit_qbo", "ncei"),
   field = NULL,
   missing = NULL
 )
@@ -53,7 +53,16 @@ downloaded.
   \item{cpc_tele}{NOAA CPC table of Northern Hemisphere teleconnection
     indices (\code{tele_index.nh}): year, month and one column per pattern;
     \code{field} selects the pattern (e.g. \code{"EA"}, \code{"SCA"}).}
-  \item{ym}{One row per month: year, month, value (CRU NCP).}
+  \item{ym}{One row per month: year, month, value (CRU NCP, NCEI AMO);
+    \code{field} gives the position of the value on the row when it is not
+    the third (e.g. \code{"5"} for the DMI in the NCEI IOD file).}
+  \item{cpc_soi}{NOAA CPC SOI file: year and 12 monthly values; the
+    standardized section is used when present; numbers may touch
+    (\code{"-1.1-999.9"}).}
+  \item{kit_qbo}{FU Berlin / KIT QBO file (\code{qbo.dat}): station,
+    YYMM and the zonal wind at 70, 50, 40, 30, 20, 15, 10 hPa in 0.1 m/s,
+    in fixed width; \code{field} is the level in hPa (default 30); values
+    are returned in m/s.}
   \item{ymd}{One row per day: year, month, day, value, separated by spaces
     or tabs, or in fixed width (CRU MOI, SaOI).}
   \item{cpc_daily}{NOAA CPC daily CSV: year, month, day, value.}
