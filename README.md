@@ -123,6 +123,16 @@ every fold; models that do not beat climatology fall back to it.
 `index_dashboard()` shows these forecasts in a dedicated section
 (`forecast = TRUE`, the default).
 
+**Check with dynamical models and verification.** For the first month,
+`dynamic_month1(fc)` builds an estimate from the days already observed
+(Open-Meteo analysis) and the 51 members of the ECMWF ensemble (EC46/SEAS5,
+Open-Meteo seasonal API), with the same tercile limits as the statistical
+forecast. `archive_forecast(fc, dyn)` saves each issue and
+`verify_forecasts(clima)` compares the archived forecasts with ERA5 once the
+target months are observed (tercile hit rate, RPSS, coverage of the 80%
+interval, mean absolute error). `index_dashboard()` does all of this by
+default (`dynamic = TRUE`, `archive = TRUE`) and shows it in the Previsioni tab.
+
 Statistical monthly forecasts over Italy have modest skill: read the
 probabilities and the skill scores, not only the central value.
 

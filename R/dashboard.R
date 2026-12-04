@@ -31,6 +31,13 @@
 #' @param forecast_args list Further arguments for
 #'   \code{\link{forecast_anomalies}}, e.g. \code{list(k = 3)} or
 #'   \code{list(predictors = c("nao", "ea"))}.
+#' @param dynamic logical Add, for the first forecast month, the dynamical
+#'   estimate from Open-Meteo (observed days + ECMWF ensemble) computed by
+#'   \code{\link{dynamic_month1}}. Default \code{TRUE}.
+#' @param archive logical Save the forecasts in \code{archive_dir} with
+#'   \code{\link{archive_forecast}} and show the verification of the past
+#'   ones (\code{\link{verify_forecasts}}). Default \code{TRUE}.
+#' @param archive_dir character Forecast archive folder.
 #' @param open logical Open the page in the browser. Default
 #'   \code{interactive()}.
 #' @return The path of the HTML file, invisibly.
@@ -46,6 +53,8 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
                             file = "rClimateIndex_dashboard.html",
                             title = "Indici di teleconnessione e clima delle macro-aree italiane",
                             forecast = TRUE, forecast_args = list(),
+                            dynamic = TRUE, archive = TRUE,
+                            archive_dir = forecast_archive_dir(),
                             open = interactive()) {
   tpl_path <- system.file("dashboard", "template.html", package = "rClimateIndex")
   if (!nzchar(tpl_path)) stop("Dashboard template not found in the package.", call. = FALSE)
@@ -83,8 +92,23 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
                      NULL
                    })
   }
+  dyn <- NULL; ver <- NULL
+  if (!is.null(fc) && isTRUE(dynamic)) {
+    pts <- attr(climate, "areas"); if (is.null(pts)) pts <- italy_areas()
+    dyn <- tryCatch(dynamic_month1(fc, areas = pts, quiet = TRUE), error = function(e) {
+      warning("Open-Meteo dynamical estimate skipped: ", conditionMessage(e), call. = FALSE)
+      NULL
+    })
+  }
+  if (!is.null(fc) && isTRUE(archive)) {
+    tryCatch({
+      archive_forecast(fc, dyn, dir = archive_dir)
+      ver <- verify_forecasts(climate, dir = archive_dir)
+    }, error = function(e) warning("Forecast archive skipped: ", conditionMessage(e), call. = FALSE))
+  }
   html <- build_dashboard_html(idx, climate, years = years, start = start, title = title,
-                               template = tpl_path, forecast = if (is.null(fc)) NULL else fc$forecast)
+                               template = tpl_path, forecast = if (is.null(fc)) NULL else fc$forecast,
+                               dynamic = dyn, verification = ver)
   con <- file(file, open = "wb")
   writeLines(enc2utf8(html), con, useBytes = TRUE)
   close(con)
@@ -93,7 +117,8 @@ index_dashboard <- function(ids = c("nao", "ao", "ea", "eawr", "scand", "poleur"
 }
 
 # idx: list of list(id, name, group, source, data = monthly data.frame)
-build_dashboard_html <- function(idx, climate, years, start, title, template, forecast = NULL) {
+build_dashboard_html <- function(idx, climate, years, start, title, template, forecast = NULL,
+                                 dynamic = NULL, verification = NULL) {
   # climate -----------------------------------------------------------------
   areas_tab <- attr(climate, "areas")
   area_ids <- unique(climate$area)
@@ -165,8 +190,39 @@ build_dashboard_html <- function(idx, climate, years, start, title, template, fo
                     n = as.character(f$n_train[i]), predictors = json_str(f$predictors[i]),
                     status = json_str(f$status[i])))
     }, "")
+    j_dyn <- "[]"
+    if (!is.null(dynamic) && nrow(dynamic)) {
+      dd <- dynamic
+      j_dyn <- paste0("[", paste(vapply(seq_len(nrow(dd)), function(i) {
+        json_obj(list(area = json_str(dd$area[i]), var = json_str(dd$var[i]),
+                      target = json_str(format(as.Date(dd$target[i]), "%Y-%m")),
+                      mean = json_sc(dd$mean[i], 2), l80 = json_sc(dd$lower80[i], 2),
+                      u80 = json_sc(dd$upper80[i], 2), pb = json_sc(dd$p_below[i], 3),
+                      pn = json_sc(dd$p_normal[i], 3), pa = json_sc(dd$p_above[i], 3),
+                      members = as.character(dd$n_members[i]), obs_days = as.character(dd$obs_days[i]),
+                      fc_days = as.character(dd$fc_days[i]), source = json_str(dd$source[i])))
+      }, ""), collapse = ","), "]")
+    }
+    j_ver <- "null"
+    if (!is.null(verification) && nrow(verification$summary)) {
+      sm <- verification$summary; de <- verification$details
+      js <- vapply(seq_len(nrow(sm)), function(i) json_obj(list(
+        method = json_str(sm$method[i]), var = json_str(sm$var[i]), lead = as.character(sm$lead[i]),
+        n = as.character(sm$n[i]), hit = json_sc(sm$hit[i], 2), rpss = json_sc(sm$rpss[i], 2),
+        cover80 = json_sc(sm$cover80[i], 2), mae = json_sc(sm$mae[i], 2),
+        mae_clim = json_sc(sm$mae_clim[i], 2))), "")
+      de <- utils::tail(de, 300)
+      jd <- vapply(seq_len(nrow(de)), function(i) json_obj(list(
+        target = json_str(format(as.Date(de$target[i]), "%Y-%m")), area = json_str(de$area[i]),
+        var = json_str(de$var[i]), lead = as.character(de$lead[i]), method = json_str(de$method[i]),
+        mean = json_sc(de$mean[i], 2), obs = json_sc(de$obs_anom[i], 2),
+        cat_fc = as.character(de$cat_fc[i]), cat_obs = as.character(de$cat_obs[i]))), "")
+      j_ver <- json_obj(list(summary = paste0("[", paste(js, collapse = ","), "]"),
+                             details = paste0("[", paste(jd, collapse = ","), "]")))
+    }
     j_fc <- json_obj(list(origin = json_str(format(f$origin[1], "%Y-%m")),
-                          items = paste0("[", paste(items, collapse = ","), "]")))
+                          items = paste0("[", paste(items, collapse = ","), "]"),
+                          dynamic = j_dyn, verification = j_ver))
   }
   json <- json_obj(list(
     forecast = j_fc,

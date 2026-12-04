@@ -20,7 +20,9 @@ Description: Downloads and parses the main global climate and teleconnection
     Open-Meteo API, and an interactive HTML dashboard shows the indices and
     their correlations with the Italian series, together with statistical
     forecasts of temperature and precipitation anomalies for the next months
-    with cross-validated skill and uncertainty.
+    with cross-validated skill and uncertainty, compared for the first month
+    with the ECMWF ensemble via Open-Meteo, and archived for verification
+    against the observations.
 License: GPL-3
 URL: https://github.com/alfcrisci/rClimateIndex
 BugReports: https://github.com/alfcrisci/rClimateIndex/issues

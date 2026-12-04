@@ -1,5 +1,16 @@
 # rClimateIndex 0.5.0
 
+* `dynamic_month1()`: dynamical estimate of the first forecast month from
+  Open-Meteo (observed days from the forecast API analysis + 51 members of the
+  ECMWF EC46/SEAS5 ensemble from the seasonal API), with the same tercile
+  limits as the statistical forecast.
+* `archive_forecast()`, `verify_forecasts()`, `forecast_archive_dir()`:
+  archive of the issued forecasts and verification against ERA5 (tercile hit
+  rate, RPSS, 80% interval coverage, MAE vs climatology).
+* `forecast_anomalies()` returns `clim_mean`, `t_low`, `t_high`.
+* Dashboard: ECMWF estimate next to the statistical first month (diamond and
+  tercile row) and a verification section in the Previsioni tab
+  (`dynamic`, `archive`, `archive_dir`).
 * The dashboard is organised in three tabs (Indici, Correlazioni con le zone
   climatiche italiane, Previsioni), each with its own filters and tables; the
   open tab is kept in the page address.

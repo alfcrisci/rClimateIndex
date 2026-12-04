@@ -103,6 +103,8 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
 .fc-bar span { display: block; height: 100%; }
 .fc-bar span:first-child { border-radius: 3px 0 0 3px; } .fc-bar span:last-child { border-radius: 0 3px 3px 0; }
 .fc-clim { font-style: italic; }
+.fc-dyn-label { font-weight: 600; color: var(--text-primary); }
+.ver-good { font-weight: 650; color: var(--text-primary); }
 @media (forced-colors: active) { .bar-pos, .bar-neg { forced-color-adjust: none; } }
 </style>
 </head>
@@ -193,6 +195,9 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
         <summary>Tabella delle previsioni</summary>
         <div class="table-wrap" id="fc-table"></div>
       </details>
+      <h2>Verifica delle previsioni passate</h2>
+      <p class="section-note" id="ver-note"></p>
+      <div id="ver"></div>
     </div>
   </section>
 
@@ -619,6 +624,13 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
     var nb = document.createElement("span"); nb.className = "key";
     nb.textContent = "Per la pioggia i colori sono invertiti: blu = più piovoso, rosso = più secco. Terzili rispetto al clima del periodo di addestramento.";
     lg.appendChild(nb);
+    var dynMap = {};
+    (F.dynamic || []).forEach(function (d) { dynMap[d.area + "|" + d.var] = d; });
+    if ((F.dynamic || []).length) {
+      var kd = document.createElement("span"); kd.className = "key";
+      kd.textContent = "◆ = ECMWF via Open-Meteo per il primo mese (giorni già osservati + 51 membri della previsione d'insieme), linea = 10–90% dei membri";
+      lg.appendChild(kd);
+    }
 
     var host = document.getElementById("forecast"); host.textContent = "";
     var grid = div("grid", host);
@@ -626,6 +638,10 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
     F.items.forEach(function (it) {
       var m = Math.max(Math.abs(it.l95), Math.abs(it.u95));
       ext[it.var] = Math.max(ext[it.var] || 0, isFinite(m) ? m : 0);
+    });
+    (F.dynamic || []).forEach(function (d) {
+      var m = Math.max(Math.abs(d.l80), Math.abs(d.u80), Math.abs(d.mean));
+      ext[d.var] = Math.max(ext[d.var] || 0, isFinite(m) ? m : 0);
     });
     D.areas.forEach(function (a) {
       var card = div("card", grid), head = div("card-head", card), left = div("", head);
@@ -637,7 +653,8 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
         var cli = D.climate.filter(function (c) { return c.area === a.id && c.var === v; })[0];
         var block = div("fc-block", card);
         div("card-sub", block, (v === "T" ? "Temperatura" : "Precipitazione") + " — anomalia prevista (" + (cli ? cli.units : "") + ")");
-        fcChart(block, items, ext[v], v, cli ? cli.units : "");
+        var dyn = dynMap[a.id + "|" + v];
+        fcChart(block, items, ext[v], v, cli ? cli.units : "", dyn);
         var terc = div("fc-terc", block);
         items.forEach(function (it) {
           var t = it.target.split("-");
@@ -656,16 +673,36 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
             bar.appendChild(sp);
           });
         });
+        if (dyn) {
+          var dt = dyn.target.split("-");
+          div("fc-dyn-label", terc, "◆ " + MESI[+dt[1] - 1] + " " + dt[0].slice(2));
+          var dbar = div("fc-bar", terc);
+          [[dyn.pb, v === "T" ? css("--neg") : css("--pos"), "sotto la norma"],
+           [dyn.pn, css("--axis"), "nella norma"],
+           [dyn.pa, v === "T" ? css("--pos") : css("--neg"), "sopra la norma"]].forEach(function (p) {
+            var sp = document.createElement("span");
+            sp.style.width = (100 * p[0]).toFixed(1) + "%"; sp.style.background = p[1];
+            sp.addEventListener("pointermove", function (ev) {
+              showTip(ev, Math.round(100 * p[0]) + "%", [p[2] + " · ECMWF via Open-Meteo, " + MESI[+dt[1] - 1] + " " + dt[0], dynLine(dyn)]);
+            });
+            sp.addEventListener("pointerleave", hideTip);
+            dbar.appendChild(sp);
+          });
+        }
       });
     });
     renderFcTable();
+    renderVerification();
+  }
+  function dynLine(d) {
+    return d.obs_days + " giorni osservati + " + d.fc_days + " previsti · " + d.members + " membri";
   }
   function tipLine(it) {
     return it.status === "model"
       ? "r = " + (it.r_cv == null ? "n.d." : it.r_cv.toFixed(2)) + " · MSSS = " + (it.msss == null ? "n.d." : it.msss.toFixed(2)) + " · predittori: " + it.predictors
       : "nessuna capacità previsionale: climatologia" + (it.msss == null ? "" : " (MSSS del modello = " + it.msss.toFixed(2) + ")");
   }
-  function fcChart(container, items, ext, v, units) {
+  function fcChart(container, items, ext, v, units, dyn) {
     var W = Math.max(container.clientWidth, 260), H = 120, m = { l: 34, r: 6, t: 8, b: 20 };
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", "aria-label": "Previsione " + v }, container);
     var step = niceStep(2 * (ext || 1), 3), top = Math.ceil((ext || 1) / step) * step;
@@ -696,7 +733,58 @@ footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-wi
       hit.addEventListener("pointermove", tf);
       hit.addEventListener("focus", function () { var b = hit.getBoundingClientRect(); tf({ clientX: b.right, clientY: b.top }); });
       hit.addEventListener("pointerleave", hideTip); hit.addEventListener("blur", hideTip);
+      if (dyn && it.lead === 1) {
+        var dx = cx + 22, dgd = v === "T" ? 1 : 0;
+        el("line", { x1: dx, x2: dx, y1: y(dyn.u80), y2: y(dyn.l80), stroke: css("--text-secondary"), "stroke-width": 2, "stroke-linecap": "round" }, svg);
+        var ym = y(dyn.mean);
+        el("path", { d: "M" + dx + " " + (ym - 6) + "L" + (dx + 6) + " " + ym + "L" + dx + " " + (ym + 6) + "L" + (dx - 6) + " " + ym + "Z",
+          fill: css("--text-secondary"), stroke: css("--surface-1"), "stroke-width": 1.5 }, svg);
+        var dh = el("rect", { x: dx - 8, y: m.t, width: 16, height: H - m.t - m.b, fill: "transparent" }, svg);
+        dh.addEventListener("pointermove", function (ev) {
+          showTip(ev, fmt(dyn.mean, dgd) + " " + units + " (ECMWF via Open-Meteo)",
+            ["10–90% dei membri: " + fmt(dyn.l80, dgd) + " / " + fmt(dyn.u80, dgd), dynLine(dyn),
+             "terzili " + Math.round(100 * dyn.pb) + " / " + Math.round(100 * dyn.pn) + " / " + Math.round(100 * dyn.pa) + " %"]);
+        });
+        dh.addEventListener("pointerleave", hideTip);
+      }
     });
+  }
+  function renderVerification() {
+    var V = D.forecast && D.forecast.verification, host = document.getElementById("ver"), note = document.getElementById("ver-note");
+    host.textContent = "";
+    if (!V || !V.summary || !V.summary.length) {
+      note.textContent = "Ogni previsione emessa viene archiviata. La verifica comparirà qui quando i mesi previsti saranno entrati nei dati ERA5: " +
+        "per ogni metodo si conteranno i terzili azzeccati, l'RPSS rispetto alla climatologia e la copertura dell'intervallo all'80%.";
+      return;
+    }
+    note.textContent = "Confronto tra le previsioni archiviate e le anomalie osservate (ERA5). Terzile azzeccato: 33% per caso. " +
+      "RPSS > 0: probabilità migliori della climatologia. Copertura 80%: vicino a 0,8 se gli intervalli sono ben tarati. " +
+      "Con pochi casi i punteggi sono molto incerti.";
+    var wrap = div("table-wrap", host), t = document.createElement("table"), hr = t.createTHead().insertRow();
+    ["Metodo", "Variabile", "Anticipo", "Casi", "Terzile azzeccato", "RPSS", "Copertura 80%", "Errore medio", "Errore climatologia"].forEach(function (h) { th(hr, h); });
+    var tb = t.createTBody();
+    V.summary.forEach(function (r) {
+      var tr = tb.insertRow();
+      td(tr, r.method); td(tr, r.var === "T" ? "Temperatura" : "Precipitazione"); td(tr, r.lead + (r.lead === 1 ? " mese" : " mesi"));
+      td(tr, r.n); td(tr, Math.round(100 * r.hit) + "%");
+      var c = tr.insertCell(); c.textContent = r.rpss.toFixed(2); if (r.rpss > 0) c.className = "ver-good";
+      td(tr, Math.round(100 * r.cover80) + "%"); td(tr, r.mae.toFixed(r.var === "T" ? 2 : 1)); td(tr, r.mae_clim.toFixed(r.var === "T" ? 2 : 1));
+    });
+    wrap.appendChild(t);
+    var det = document.createElement("details"), sm = document.createElement("summary");
+    sm.textContent = "Dettaglio delle previsioni verificate"; det.appendChild(sm);
+    var w2 = div("table-wrap", det), t2 = document.createElement("table"), h2 = t2.createTHead().insertRow();
+    ["Mese", "Area", "Variabile", "Anticipo", "Metodo", "Prevista", "Osservata", "Terzile previsto", "Terzile osservato"].forEach(function (h) { th(h2, h); });
+    var lab = {}, CAT = ["", "sotto", "norma", "sopra"];
+    D.areas.forEach(function (a) { lab[a.id] = a.label; });
+    var tb2 = t2.createTBody();
+    V.details.slice().reverse().forEach(function (r) {
+      var tr = tb2.insertRow(), dg = r.var === "T" ? 1 : 0;
+      td(tr, r.target); td(tr, lab[r.area] || r.area); td(tr, r.var === "T" ? "Temperatura" : "Precipitazione"); td(tr, r.lead);
+      td(tr, r.method); td(tr, fmt(r.mean, dg)); td(tr, fmt(r.obs, dg)); td(tr, CAT[r.cat_fc]);
+      var c = tr.insertCell(); c.textContent = CAT[r.cat_obs] + (r.cat_fc === r.cat_obs ? " ✓" : "");
+    });
+    w2.appendChild(t2); host.appendChild(det);
   }
   function renderFcTable() {
     var host = document.getElementById("fc-table"); host.textContent = "";

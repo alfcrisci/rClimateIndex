@@ -60,7 +60,9 @@
 #'   anomalies in degrees C or mm (\code{mean} is the expected anomaly; the
 #'   intervals are quantiles, so for precipitation they are not symmetric), \code{p_below}, \code{p_normal},
 #'   \code{p_above} tercile probabilities, \code{r_cv}, \code{msss},
-#'   \code{n_train}, \code{predictors}, \code{status}), \code{cv} (the
+#'   \code{n_train}, \code{predictors}, \code{status}, \code{clim_mean}
+#'   (climatological mean of the target month in degrees C or mm) and
+#'   \code{t_low}, \code{t_high} (tercile limits as anomalies)), \code{cv} (the
 #'   cross-validated predictions) and \code{settings}.
 #' @references Wilks D.S. (2011) Statistical Methods in the Atmospheric
 #'   Sciences, 3rd ed., Academic Press (chapters 7 and 8).
@@ -147,6 +149,8 @@ forecast_anomalies <- function(climate, indices, leads = 1:3, predictors = "auto
           p_above = round(1 - stats::pnorm((-thr - mu_z) / sd_z), 3),
           mean_z = round(mu_z, 3), sigma_z = round(sd_z, 3),
           r_cv = round(res$r_cv, 3), msss = round(res$msss, 3), n_train = res$n,
+          clim_mean = round(mean_raw[[as.character(target_m)]], 2),
+          t_low = round(to_units(thr), 2), t_high = round(to_units(-thr), 2),
           predictors = res$label, status = status,
           stringsAsFactors = FALSE)
       }

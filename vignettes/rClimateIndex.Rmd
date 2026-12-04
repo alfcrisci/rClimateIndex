@@ -376,6 +376,67 @@ poi r e MSSS, e solo alla fine i terzili e il valore centrale. Di solito la
 temperatura ha più capacità previsionale della precipitazione, soprattutto
 grazie al trend e alla persistenza.
 
+## Confronto con i modelli dinamici per il primo mese
+
+```{r}
+dyn <- dynamic_month1(fc)
+dyn
+```
+
+`dynamic_month1()` costruisce una stima del primo mese previsto indipendente
+dalla nostra statistica. Per ogni punto prende:
+
+* i giorni del mese già passati dall'analisi dell'API di previsione di
+  Open-Meteo (fino a 92 giorni indietro);
+* i giorni restanti dai 51 membri della previsione d'insieme ECMWF (EC46 per i
+  primi 46 giorni, poi SEAS5) dell'API stagionale di Open-Meteo.
+
+Ogni membro dà un valore mensile (temperatura media, pioggia totale), mediato
+sui punti dell'area; dai 51 valori si ricavano anomalia attesa, intervallo
+10-90% e probabilità dei terzili, con le stesse soglie climatologiche della
+previsione statistica. Più giorni sono già osservati, più la stima è stretta:
+a fine mese è quasi un'osservazione. I valori del modello non sono corretti
+rispetto a ERA5, quindi anomalie di pochi decimi vanno lette con prudenza.
+
+Quando statistica e modello dinamico vanno nella stessa direzione la
+previsione è più affidabile; quando divergono conviene dare più peso al
+modello dinamico per il primo mese, soprattutto se ha già molti giorni
+osservati.
+
+## Archivio e verifica a posteriori
+
+```{r}
+archive_forecast(fc, dyn)            # salva l'emissione di questo mese
+# mesi dopo, con dati ERA5 aggiornati:
+clima <- get_italy_climate(start = 1979, max_age = 1)
+ver <- verify_forecasts(clima)
+ver$summary
+```
+
+Ogni emissione è salvata in un file `forecast_AAAA-MM.csv` nella cartella
+`forecast_archive_dir()`; una nuova emissione con la stessa origine sostituisce
+la precedente. `verify_forecasts()` confronta ogni previsione il cui mese è
+entrato nei dati con l'anomalia osservata, e calcola per metodo, variabile e
+anticipo:
+
+* **terzile azzeccato**: quota di previsioni il cui terzile più probabile è
+  quello osservato (33% per caso);
+* **RPSS**: ranked probability skill score delle probabilità dei terzili
+  rispetto alla climatologia; sopra 0 le probabilità sono migliori;
+* **copertura 80%**: quota di osservazioni dentro l'intervallo all'80%
+  (circa 0,8 se gli intervalli sono ben tarati; molto meno vuol dire
+  intervalli troppo stretti);
+* **errore medio** del valore centrale, confrontato con quello della
+  climatologia (anomalia zero).
+
+Con pochi casi questi punteggi sono molto incerti: servono almeno alcune
+decine di previsioni verificate. Per la verifica i dati climatici devono
+essere aggiornati: usare `max_age` piccolo in `get_italy_climate()`.
+
+`index_dashboard()` fa tutto questo da solo (`dynamic = TRUE`,
+`archive = TRUE`): nella scheda Previsioni il rombo accanto al primo mese è la
+stima ECMWF, con la sua riga di terzili, e in fondo c'è la tabella di verifica.
+
 ## Limiti
 
 * Sono previsioni statistiche: colgono relazioni lineari e stabili nel tempo,
