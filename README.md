@@ -1,5 +1,7 @@
 # rClimateIndex
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24819983.svg)](https://doi.org/10.5281/zenodo.24819983)
+
 R package to retrieve the main **global climate and teleconnection indices**
 published by NOAA and to relate them to local climate series.
 
