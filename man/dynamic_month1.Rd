@@ -4,15 +4,29 @@
 \alias{dynamic_month1}
 \title{Dynamical estimate of the first forecast month from Open-Meteo}
 \usage{
-dynamic_month1(fc, areas = italy_areas(), today = Sys.Date(), cache = TRUE, max_age = 0.5, pause = 2, quiet = FALSE)
+dynamic_month1(
+  fc,
+  areas = italy_areas(),
+  today = Sys.Date(),
+  cache = TRUE,
+  max_age = 0.5,
+  pause = 2,
+  quiet = FALSE
+)
 }
 \arguments{
 \item{fc}{An object returned by \code{\link{forecast_anomalies}}.}
+
 \item{areas}{data.frame Points and areas, as from \code{\link{italy_areas}}.}
+
 \item{today}{Date Reference day. Default \code{Sys.Date()}.}
+
 \item{cache}{logical Use the local cache. Default \code{TRUE}.}
+
 \item{max_age}{numeric Maximum age of cached files in days. Default 0.5.}
+
 \item{pause}{numeric Seconds between requests. Default 2.}
+
 \item{quiet}{logical Suppress progress messages. Default \code{FALSE}.}
 }
 \value{

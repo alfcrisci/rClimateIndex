@@ -62,7 +62,9 @@ An object of class \code{"climate_forecast"}: a list with
   anomalies in degrees C or mm (\code{mean} is the expected anomaly; the
   intervals are quantiles, so for precipitation they are not symmetric), \code{p_below}, \code{p_normal},
   \code{p_above} tercile probabilities, \code{r_cv}, \code{msss},
-  \code{n_train}, \code{predictors}, \code{status}), \code{cv} (the
+  \code{n_train}, \code{predictors}, \code{status}, \code{clim_mean}
+  (climatological mean of the target month in degrees C or mm) and
+  \code{t_low}, \code{t_high} (tercile limits as anomalies)), \code{cv} (the
   cross-validated predictions) and \code{settings}.
 }
 \description{

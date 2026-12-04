@@ -14,6 +14,9 @@ index_dashboard(
   title = "Indici di teleconnessione e clima delle macro-aree italiane",
   forecast = TRUE,
   forecast_args = list(),
+  dynamic = TRUE,
+  archive = TRUE,
+  archive_dir = forecast_archive_dir(),
   open = interactive()
 )
 }
@@ -38,6 +41,16 @@ Default 1979.}
 \item{forecast_args}{list Further arguments for
 \code{\link{forecast_anomalies}}, e.g. \code{list(k = 3)} or
 \code{list(predictors = c("nao", "ea"))}.}
+
+\item{dynamic}{logical Add, for the first forecast month, the dynamical
+estimate from Open-Meteo (observed days + ECMWF ensemble) computed by
+\code{\link{dynamic_month1}}. Default \code{TRUE}.}
+
+\item{archive}{logical Save the forecasts in \code{archive_dir} with
+\code{\link{archive_forecast}} and show the verification of the past
+ones (\code{\link{verify_forecasts}}). Default \code{TRUE}.}
+
+\item{archive_dir}{character Forecast archive folder.}
 
 \item{open}{logical Open the page in the browser. Default
 \code{interactive()}.}
